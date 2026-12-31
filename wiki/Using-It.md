@@ -36,7 +36,7 @@ No note doesn't prove that a message is safe. It only means none of these checks
 
 Open a message, or pick several with **X**, then archive them, delete them or send them to Junk. **New folder** is at the end of an account's folders. **Undo** shows for a few seconds after each of these.
 
-**Delete** moves mail to your provider's Trash. Deleting it from Trash, Junk or Drafts is for good, and it asks you first.
+**Delete** moves mail to your provider's **Bin**. Deleting it from Bin, Junk or Drafts is for good, and it asks you first.
 
 ## Writing
 
