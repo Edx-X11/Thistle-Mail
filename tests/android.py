@@ -22,6 +22,12 @@ def tap(w, **k):
     if not x: check(False, f'find {w}'); return
     a, b, c, d = map(int, re.findall(r'\d+', x['bounds'])); adb('shell', 'input', 'tap', str((a + c) // 2), str((b + d) // 2)); time.sleep(1.2)
 def fill(w, t): tap(w, cls='EditText'); adb('shell', 'input', 'keycombination', '113', '29'); adb('shell', 'input', 'text', t); time.sleep(1)
+# A new emulator updates Google Play Services soon after it starts, and Android then closes every app that uses its fonts
+pid, since, end = '', time.time(), time.time() + 420
+while time.time() < end and time.time() - since < 100:
+    now = adb('shell', 'pidof', 'com.google.android.gms.persistent').strip()
+    if now != pid: pid, since = now, time.time()
+    time.sleep(5)
 fake = subprocess.Popen([FAKE], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True); P = json.loads(fake.stdout.readline())
 for p in P.values(): adb('reverse', f'tcp:{p}', f'tcp:{p}')
 adb('install', '-r', APK); adb('shell', 'pm', 'grant', ID, 'android.permission.POST_NOTIFICATIONS'); [adb('shell', 'pm', 'disable-user', k) for k in ('com.google.android.inputmethod.latin', 'com.android.inputmethod.latin')]; adb('logcat', '-c'); adb('shell', 'am', 'start', '-n', ID + '/.MainActivity')
