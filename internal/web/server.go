@@ -359,6 +359,7 @@ type request struct {
 	Name     string           `json:"name"`
 	Sign     string           `json:"signature"`
 	Color    string           `json:"color"`
+	Others   []mime.Address   `json:"others"`
 	Key      string           `json:"key"`
 	Value    json.RawMessage  `json:"value"`
 	URL      string           `json:"url"`
@@ -395,7 +396,7 @@ func (s *Server) Do(ctx context.Context, name string, body io.Reader) (any, erro
 		}
 		return e.Add(*q.New)
 	case "edit":
-		return ok, e.Edit(q.Account, q.Name, q.Sign, q.Color)
+		return ok, e.Edit(q.Account, q.Name, q.Sign, q.Color, q.Others)
 	case "remove":
 		return ok, e.Remove(q.Account)
 	case "microsoft":

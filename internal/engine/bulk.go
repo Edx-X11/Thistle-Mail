@@ -90,6 +90,26 @@ func (e *Engine) own(id, folder string) (*imap.Folder, error) {
 	return nil, errors.New("that folder isn't there any more")
 }
 
+// cut tells a connection that broke from a server that said no. After one, only looking shows what happened.
+func cut(err error) bool {
+	var no *imap.Error
+	return !errors.As(err, &no) || no.Status == "BYE"
+}
+
+// there says whether the server has the folder. When it can't be asked, it says yes, so nothing is taken for done.
+func (e *Engine) there(id, folder string) bool {
+	fs, err := e.Folders(id, true)
+	if err != nil {
+		return true
+	}
+	for _, f := range fs {
+		if f.Name == folder {
+			return true
+		}
+	}
+	return false
+}
+
 // Rename gives a folder another name, in the same place.
 func (e *Engine) Rename(id, folder, name string) (string, error) {
 	f, err := e.own(id, folder)
@@ -107,7 +127,7 @@ func (e *Engine) Rename(id, folder, name string) (string, error) {
 		c.Selected = "" // some servers won't rename the one that's open
 		return c.Rename(folder, to)
 	})
-	if err != nil {
+	if err != nil && !(cut(err) && e.there(id, to) && !e.there(id, folder)) {
 		return "", err
 	}
 	_, err = e.Folders(id, true)
@@ -152,7 +172,7 @@ func (e *Engine) RemoveFolder(id, folder string) (int, error) {
 		}
 		return c.RemoveFolder(folder)
 	})
-	if err != nil {
+	if err != nil && !(cut(err) && !e.there(id, folder)) {
 		return 0, err
 	}
 	_, err = e.Folders(id, true)

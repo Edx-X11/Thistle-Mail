@@ -417,18 +417,22 @@ func (s *Server) imap(c net.Conn) {
 			s.Boxes = append(s.Boxes, &Box{Name: args(rest)[0], Validity: 9, Next: 1})
 			s.mu.Unlock()
 		case "RENAME", "DELETE":
-			a := args(rest)
+			a, rude := args(rest), false
 			s.mu.Lock()
 			t := s.box(a[0])
 			if t != nil && cmd == "RENAME" {
 				t.Name = a[1]
 			} else if t != nil {
+				rude = strings.HasPrefix(t.Name, "Rude")
 				s.Boxes = slices.DeleteFunc(s.Boxes, func(b *Box) bool { return b == t })
 			}
 			s.mu.Unlock()
 			if t == nil {
 				say("%s NO No such folder", tag)
 				continue
+			}
+			if rude { // does it, then hangs up without a word
+				return
 			}
 		case "NOOP":
 			if box != nil {

@@ -1,11 +1,11 @@
 /* Taking your setup to another device in one locked file, and looking for a newer version. (MIT) */
 'use strict';
 const Carry = (() => {
-  const KEYS = ['settings', 'contacts', 'groups', 'feeds', 'scripts', 'moods/moods', 'moods/mood.spaces', 'moods/mood.quiet'];
+  const KEYS = ['settings', 'contacts', 'groups', 'texts', 'feeds', 'scripts', 'moods/moods', 'moods/mood.spaces', 'moods/mood.quiet'];
   function out() {
     const p = h('input', { type: 'text', autocomplete: 'off', spellcheck: 'false' }), e = h('p', { class: 'err', role: 'alert' }), d = dialog('Take your setup with you', h('p', {}, 'One file with your settings, contacts, feeds, scripts, moods and the list of your accounts. It\'s locked with a password.'), h('p', {}, 'The passwords of your accounts, and pictures and sounds of your own, stay here, so you sign in again on the other device. Mail comes from your providers.'), h('label', {}, 'Password for the file', p, h('small', {}, 'At least 10 characters. A few random words work well.')), e, h('div', { class: 'acts' }, h('button', { class: 'main', onclick: busy(async () => {
       if (p.value.length < 10) { e.textContent = 'Use at least 10 characters.'; return; } const kept = {}; for (const k of [...KEYS, ...Scripts.all.map(s => 'script.' + s.id)]) { const v = await load(k, null); if (v != null) kept[k] = v; }
-      const accounts = App.accounts().map(({ id, provider, name, email, user, sign, imap, smtp, signature, color, files, web }) => ({ id, provider, name, email, user, sign, imap, smtp, signature, color, files, web })); Places.give('thistle-mail-setup.thistle', await Seal.lock(p.value, { text: JSON.stringify({ setup: 1, kept, accounts }), files: [] }), 'application/octet-stream'); d.close(); toast('Saved. Open it on the other device under Settings.');
+      const accounts = App.accounts().map(({ id, provider, name, email, user, sign, imap, smtp, signature, color, files, web, others }) => ({ id, provider, name, email, user, sign, imap, smtp, signature, color, files, web, others })); Places.give('thistle-mail-setup.thistle', await Seal.lock(p.value, { text: JSON.stringify({ setup: 1, kept, accounts }), files: [] }), 'application/octet-stream'); d.close(); toast('Saved. Open it on the other device under Settings.');
     }) }, 'Save the file'))); p.focus();
   }
   async function back() {

@@ -41,6 +41,8 @@ type Account struct {
 	Client    string      `json:"client,omitempty"`
 	Secret    string      `json:"secret,omitempty"`
 	Web       string      `json:"web,omitempty"`
+	// Others are more addresses that belong to the account, to send from
+	Others []mime.Address `json:"others,omitempty"`
 }
 
 // Public is the account without its secrets, for the page.
@@ -241,6 +243,9 @@ func (e *Engine) Add(a Account) (*Account, error) {
 		if a.Refresh == "" && same {
 			a.Refresh, a.Client, a.Secret = old.Refresh, old.Client, old.Secret
 		}
+		if a.Others == nil {
+			a.Others = old.Others
+		}
 	}
 	if _, browser := services[a.Sign]; !browser {
 		a.Refresh, a.Client, a.Secret = "", "", ""
@@ -296,15 +301,36 @@ func (e *Engine) Add(a Account) (*Account, error) {
 }
 
 // Edit changes the parts that don't need a new sign-in.
-func (e *Engine) Edit(id, name, signature, color string) error {
+func (e *Engine) Edit(id, name, signature, color string, others []mime.Address) error {
+	if len(others) > 100 {
+		return errors.New("that's too many addresses")
+	}
+	for _, o := range others {
+		if err := mime.Check(o.Email); err != nil {
+			return err
+		}
+	}
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	for _, a := range e.accounts {
 		if a.ID == id {
-			a.Name, a.Signature, a.Color = name, signature, color
+			a.Name, a.Signature, a.Color, a.Others = name, signature, color, others
 		}
 	}
 	return e.st.Put("accounts", e.accounts)
+}
+
+// sender gives the address a message goes from: the account's own, or another one that belongs to it.
+func (a *Account) sender(want mime.Address) mime.Address {
+	for _, o := range a.Others {
+		if strings.EqualFold(o.Email, want.Email) {
+			if o.Name == "" {
+				o.Name = a.Name
+			}
+			return o
+		}
+	}
+	return mime.Address{Name: a.Name, Email: a.Email}
 }
 
 // try signs in to both servers.

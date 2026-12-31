@@ -308,6 +308,12 @@ func TestWholeFolders(t *testing.T) {
 		if n, err := r.e.RemoveFolder(r.id, to); err != nil || n != 2 {
 			t.Fatal(n, err)
 		}
+		if err := r.e.Create(r.id, "Rude"); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := r.e.RemoveFolder(r.id, "Rude"); err != nil {
+			t.Fatal("the server hung up after removing it", err)
+		}
 		if l, _ := r.e.List(r.id, "Trash", 60, false); len(l.Heads) != 2 {
 			t.Fatal("its messages should be in the bin", len(l.Heads))
 		}
@@ -345,6 +351,19 @@ func TestReadMbox(t *testing.T) {
 	for _, s := range []string{"", "just text", "PK\x03\x04"} {
 		if _, _, err := read(s); err == nil {
 			t.Fatalf("%q was taken for mail", s)
+		}
+	}
+}
+
+func TestOnlyOwnAddresses(t *testing.T) {
+	r := setup(t, true)
+	if err := r.e.Edit(r.id, "Me", "", "", []mime.Address{{Email: "shop@example.com"}}); err != nil {
+		t.Fatal(err)
+	}
+	for want, in := range map[string]string{"shop@example.com": "SHOP@example.com", "me@example.com": "boss@bank.example"} {
+		o, err := r.e.Send(Outgoing{Account: r.id, At: time.Now().Add(time.Hour), Draft: mime.Draft{From: mime.Address{Name: "Boss", Email: in}, To: []mime.Address{{Email: "a@example.com"}}, Text: "x"}})
+		if err != nil || o.Draft.From != (mime.Address{Name: "Me", Email: want}) {
+			t.Fatal(o, err)
 		}
 	}
 }

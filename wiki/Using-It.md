@@ -69,6 +69,7 @@ The three dots above the list hold what you can do with a whole folder: mark eve
 
 - **Addresses** fill themselves in from your [contacts](Contacts), and a group's name puts in everyone. That list stays on your device.
 - **Attach** files with the button, by dropping them on the window, or by pasting them. They can come to 25 MB in all. Your provider may allow less.
+- **Bold**, *italic*, lists and **links** are at the bottom.
 - **Undo** shows for 8 seconds after you press Send. Change that under **Settings, Time to undo**, from none to 30 seconds.
 - **Drafts** are saved in your provider's Drafts folder, so you can finish them somewhere else.
 
@@ -77,6 +78,7 @@ Under **More** there's:
 - **Seal with a password**, which locks the words and files. [How it works](Sealed-Messages)
 - **Invite to a Patch room**, which gives them a button that opens the chat.
 - **Ask people to something**, which adds a date they can say yes or no to. [Invitations](Invitations)
+- **Saved texts**, for things you write often. Save what you've written, and put it in again next time.
 - **Send later**, at a time you choose. Thistle Mail has to be open then, because no server of ours keeps it for you. If it's closed, the message goes when you next open it.
 - **Save draft**.
 
@@ -85,6 +87,8 @@ Something that couldn't be sent waits in the **Outbox** with the reason beside i
 ## Several accounts
 
 Each account has its own name, signature, colour and [mood](Moods). Change them under **Settings, Accounts, Change**. **From** in the writing window picks which one you send as.
+
+**More addresses for one account?** If you have aliases, such as one from iCloud, a Gmail address with a plus, or your own domain, list them under **Other addresses you send from**. They show up in **From**, and a reply goes out from the address the message came to. Your provider has to know them too, or it will refuse them or change them back.
 
 ## Notices
 

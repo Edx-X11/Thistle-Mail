@@ -52,7 +52,7 @@ func (e *Engine) Send(o Outgoing) (*Outgoing, error) {
 	if a.Sign == "web" {
 		return nil, errors.New("this account sends from its own site")
 	}
-	o.Draft.From = mime.Address{Name: a.Name, Email: a.Email}
+	o.Draft.From = a.sender(o.Draft.From)
 	if len(o.Draft.Everyone()) == 0 {
 		return nil, errors.New("say who it's for first")
 	}
@@ -163,7 +163,7 @@ func (e *Engine) deliver(o *Outgoing) {
 	if err == nil {
 		var w smtp.Who
 		if w, err = e.who(a); err == nil {
-			err = smtp.Send(a.SMTP, w, a.Email, o.Draft.Everyone(), msg)
+			err = smtp.Send(a.SMTP, w, o.Draft.From.Email, o.Draft.Everyone(), msg)
 		}
 	}
 	e.mu.Lock()
@@ -225,7 +225,7 @@ func (e *Engine) SaveDraft(id string, d mime.Draft, old *Place) (*Place, error) 
 	if err != nil {
 		return nil, err
 	}
-	d.From = mime.Address{Name: a.Name, Email: a.Email}
+	d.From = a.sender(d.From)
 	for _, l := range []*[]mime.Address{&d.To, &d.Cc, &d.Bcc} { // half-typed addresses stay out
 		var ok []mime.Address
 		for _, x := range *l {
