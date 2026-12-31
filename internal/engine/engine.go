@@ -68,8 +68,9 @@ type Engine struct {
 	end      context.CancelFunc
 	tokMu    sync.Mutex
 	cacheMu  sync.Mutex
-	untold   []Head // arrived while no page was open to hear about it
-	private  bool   // tests only: lets web fetches reach this computer
+	untold   []Head            // arrived while no page was open to hear about it
+	told     map[string]uint32 // the newest message already announced, by account
+	private  bool              // tests only: lets web fetches reach this computer
 }
 
 // State is how an account is doing.
@@ -82,7 +83,7 @@ type State struct {
 var errPrivate = errors.New("that address is inside a private network, so it wasn't opened")
 
 func New(st *store.Store) (*Engine, error) {
-	e := &Engine{st: st, lines: map[string]*line{}, watch: map[string]context.CancelFunc{}, state: map[string]State{}, subs: map[chan Event]bool{}, tokens: map[string]token{}, signins: map[string]*signin{}, wake: make(chan struct{}, 1)}
+	e := &Engine{st: st, lines: map[string]*line{}, watch: map[string]context.CancelFunc{}, state: map[string]State{}, subs: map[chan Event]bool{}, told: map[string]uint32{}, tokens: map[string]token{}, signins: map[string]*signin{}, wake: make(chan struct{}, 1)}
 	e.life, e.end = context.WithCancel(context.Background())
 	d := &net.Dialer{Timeout: 10 * time.Second, Control: func(_, addr string, _ syscall.RawConn) error {
 		h, _, _ := net.SplitHostPort(addr)
@@ -551,7 +552,7 @@ func (e *Engine) watchOnce(ctx context.Context, id string) error {
 	}
 	for {
 		had := c.Box.Exists
-		fresh, err := e.refresh(c, id, "INBOX", 60)
+		fresh, err := e.arrivals(c, id)
 		if err != nil {
 			return err
 		}
@@ -584,6 +585,26 @@ func (e *Engine) watchOnce(ctx context.Context, id string) error {
 	}
 }
 
+// arrivals brings the inbox up to date and gives back what's new. The watcher and a background check can both be
+// looking at the same moment; only the first gets each message.
+func (e *Engine) arrivals(c *imap.Client, id string) ([]Head, error) {
+	got, err := e.refresh(c, id, "INBOX", 60)
+	if err != nil {
+		return nil, err
+	}
+	k := fmt.Sprintf("%s/%d", id, c.Box.UIDValidity)
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	was, out := e.told[k], []Head{}
+	for _, h := range got {
+		if h.UID > was {
+			out = append(out, h)
+			e.told[k] = old.Max(e.told[k], h.UID)
+		}
+	}
+	return out, nil
+}
+
 // Check looks once at every inbox, for a phone that wakes the app in the background.
 func (e *Engine) Check() []Head {
 	out := []Head{}
@@ -594,7 +615,7 @@ func (e *Engine) Check() []Head {
 		var got []Head
 		if e.with(a.ID, "INBOX", false, func(c *imap.Client) (err error) {
 			if err = c.Select("INBOX"); err == nil {
-				got, err = e.refresh(c, a.ID, "INBOX", 60)
+				got, err = e.arrivals(c, a.ID)
 			}
 			return
 		}) == nil {
