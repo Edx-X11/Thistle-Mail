@@ -66,7 +66,16 @@ func setup(t *testing.T, plus bool) *rig {
 		t.Fatal(err)
 	}
 	t.Cleanup(s.Close)
-	r := &rig{t: t, s: s, dir: t.TempDir(), key: make([]byte, 32)}
+	dir, err := os.MkdirTemp("", "thistle-mail")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { // the engine may still be finishing a file
+		for i := 0; i < 50 && os.RemoveAll(dir) != nil; i++ {
+			time.Sleep(20 * time.Millisecond)
+		}
+	})
+	r := &rig{t: t, s: s, dir: dir, key: make([]byte, 32)}
 	rand.Read(r.key)
 	for i, n := range []string{"First", "Second", "Third"} {
 		s.Put("INBOX", letter("Morag <morag@example.com>", n, "Hello from "+n), time.Now().Add(time.Duration(i-5)*time.Minute))
