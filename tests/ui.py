@@ -99,7 +99,7 @@ with sync_playwright() as pw:
     # archive, undo, delete, star, search
     row = rows.filter(has_text='Long time no see'); row.click(); p.wait_for_selector('.body .text'); p.keyboard.press('e'); p.click('.toast:has-text("Archived") >> text=Undo'); p.wait_for_timeout(300); check(row.count() == 1 and len(tell('look Archive', True) or []) == 0, 'undoing an archive')
     row.click(); p.wait_for_selector('.body .text'); p.keyboard.press('e'); p.wait_for_timeout(5500); check(len(tell('look Archive', True)) == 1 and row.count() == 0, 'archiving'); 
-    p.fill('#q', 'shortbread'); p.press('#q', 'Enter'); until(lambda: rows.count() == 1); check('Euan' in rows.inner_text(), 'searching on the server'); p.fill('#q', '"count me in"'); p.press('#q', 'Enter'); p.wait_for_selector('h2:has-text("Nothing found")'); p.click('text=Look in every folder'); check(until(lambda: rows.count() == 1) and 'Sent' in rows.inner_text(), 'and in every folder'); p.fill('#q', 'has:file'); p.press('#q', 'Enter'); check(until(lambda: rows.count() == 1) and 'Poster' in rows.inner_text(), 'by what a message has'); p.click('#tips'); shot('tips'); p.click('dialog >> text=is:unread >> nth=0'); check(p.input_value('#q') == 'has:file is:unread', 'the tips fill it in'); p.fill('#q', ''); p.press('#q', 'Enter'); p.wait_for_selector('.row >> nth=4')
+    p.fill('#q', 'shortbread'); p.press('#q', 'Enter'); until(lambda: rows.count() == 1); check('Euan' in rows.inner_text(), 'searching on the server'); p.fill('#q', '"count me in"'); p.press('#q', 'Enter'); p.wait_for_selector('h2:has-text("Nothing found")'); p.click('text=Look in every folder'); check(until(lambda: rows.count() == 1) and 'Sent' in rows.inner_text(), 'and in every folder'); p.fill('#q', 'has:file'); p.press('#q', 'Enter'); check(until(lambda: rows.count() == 1 and 'Poster' in rows.inner_text()), 'by what a message has'); p.click('#tips'); shot('tips'); p.click('dialog >> text=is:unread >> nth=0'); check(p.input_value('#q') == 'has:file is:unread', 'the tips fill it in'); p.fill('#q', ''); p.press('#q', 'Enter'); p.wait_for_selector('.row >> nth=4')
     p.keyboard.press('Escape'); p.click('#boxes >> text=Sent'); p.wait_for_selector('.row:has-text("To mum")'); check(rows.count() == 3, 'sent mail is filed')
 
     # drafts
@@ -113,6 +113,11 @@ with sync_playwright() as pw:
     check(dl.value.suggested_filename .endswith('.ics'), 'it saves for a calendar')
     p.click('#write'); p.fill('#c-to', 'euan@example.net'); p.fill('#c-subject', 'Tea'); p.click('#compose >> text=More'); p.click('text=Ask people to something'); d = p.locator('dialog').last; d.get_by_label('Where').fill('Kelvingrove'); shot('ask'); d.locator('text=Add it').click(); p.wait_for_selector('#compose .note:has-text("Kelvingrove")'); p.click('#send'); p.wait_for_selector('.toast:has-text("Sent: Tea")', timeout=20000)
     raw = base64.b64decode(tell('sent', True)[-1]['Raw']).decode(); check('method=REQUEST' in raw and 'LOCATION:Kelvingrove' in raw and 'Kelvingrove' in raw.split('text/calendar')[0], 'and you can ask people to something')
+
+    # later
+    p.click('#boxes button >> nth=0'); rows.filter(has_text='Come and test').click(); p.wait_for_selector('text=Open the room'); p.keyboard.press('l'); p.wait_for_selector('dialog >> text=Tomorrow morning'); shot('later'); p.click('dialog >> text=Tomorrow morning'); check(until(lambda: rows.filter(has_text='Come and test').count() == 0) and 'Later' in p.inner_text('#boxes'), 'a message can wait until later')
+    p.click('.toast >> text=Undo'); check(until(lambda: rows.filter(has_text='Come and test').count() == 1), 'or not after all'); p.evaluate("Later.add([App.shown().find(m => m.subject.includes('Come and test'))], new Date(Date.now() + 1500))"); until(lambda: rows.filter(has_text='Come and test').count() == 0)
+    check(until(lambda: 'Come and test' in rows.nth(0).inner_text() and 'Back' in rows.nth(0).inner_text()), 'and it comes back at the top')
 
     # contacts
     p.click('#places >> text=Contacts'); p.wait_for_selector('h1:has-text("Contacts")'); check(p.locator('.item').count() >= 1, 'people you wrote to are in Contacts')
@@ -139,6 +144,15 @@ with sync_playwright() as pw:
     # close it, open it again: everything is still there
     app.stdin.close(); app.wait(20); app, url = serve(); p.goto(url); p.wait_for_selector('.row >> nth=4'); check(until(lambda: p.evaluate(fill) == '#ff7ac0') and p.evaluate('Scripts.all.length') == 3, 'accounts, scripts and moods survive a restart'); p.click('#places >> text=Patch chat'); ch.locator('#nick').wait_for(); p.wait_for_timeout(300); check(ch.locator('#nick').input_value() == 'maddie', 'so does your chat name')
     p.evaluate("(async () => { for (const s of Scripts.all) { s.on = false; await Scripts.restart(s) } await Scripts.keep(); await Mood.ops['mood-use']({ id: '' }) })()"); p.wait_for_timeout(300)
+
+    # the setup, taken to another device
+    p.click('#places >> text=Settings'); p.click('text=Take it with you'); p.fill('dialog input', 'three random words')
+    with p.expect_download() as dl: p.click('text=Save the file')
+    dl.value.save_as(tmp + '/setup.thistle'); check('example.com' not in open(tmp + '/setup.thistle').read(), 'the setup file gives nothing away'); shot('settings')
+    two = subprocess.Popen([tmp + '/thistle-mail', '--serve', '--folder', tmp + '/other'], **P); q = c.new_page(); q.goto(json.loads(two.stdout.readline())['url']); q.wait_for_selector('.none h2'); q.click('#places >> text=Settings')
+    with q.expect_file_chooser() as fc: q.click('text=Bring it in')
+    fc.value.set_files(tmp + '/setup.thistle'); q.fill('dialog input', 'wrong password'); q.click('dialog button.main'); q.wait_for_selector('dialog .err:has-text("wrong")'); q.fill('dialog input', 'three random words'); q.click('dialog button.main'); q.click('dialog >> text=me@example.com'); d = q.locator('dialog').last; check(d.get_by_label('Incoming port').input_value() == str(ports['imap']) and d.get_by_label('Your name').input_value() == 'Maddie', 'accounts come along, but not their passwords')
+    d.locator('input[type=password]').fill('thistle'); d.locator('button.main').click(); q.wait_for_selector('.row >> nth=4'); check(q.evaluate('Scripts.all.length') == 3 and q.evaluate("Contacts.suggest('fam').length") == 1, 'and so do scripts and contacts'); check(q.evaluate("[Carry.newer('v0.2.0','0.1.9'), Carry.newer('0.1.0','0.1.0'), Carry.newer('0.1.10','0.1.9-legacy'), Carry.newer('0.1.0','0.2.0')].join()") == 'true,false,true,false', 'which version is newer'); q.close(); two.stdin.close(); two.wait(20)
 
     # light, and on a phone
     p.emulate_media(color_scheme='light'); p.click('#boxes button >> nth=0'); rows.filter(has_text='Poster proof').click(); f.locator('img').wait_for(); p.wait_for_timeout(300); check(p.evaluate('document.documentElement.dataset.theme') == 'dawn', 'Rose Dawn by day'); shot('dawn'); p.emulate_media(color_scheme='dark')
