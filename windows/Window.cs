@@ -86,11 +86,6 @@ sealed class MailWindow : Form {
         string url = (string)m["url"];
         home = url.Substring(0, url.IndexOf('?'));
         engine.BeginErrorReadLine();
-        engine.OutputDataReceived += delegate(object o, DataReceivedEventArgs e) {
-            if (IsDisposed || !IsHandleCreated) return;
-            if (e.Data == null) { if (!leaving) BeginInvoke(new Action(delegate { leaving = true; MessageBox.Show(this, "Its engine stopped. Your mail is safe with your provider.", "Thistle Mail couldn't go on"); Close(); })); }
-            else if (e.Data.Contains("\"show\"")) BeginInvoke(new Action(Forward));
-        };
         Load += async delegate { await Open(url); };
         return true;
     }
@@ -100,7 +95,7 @@ sealed class MailWindow : Form {
             var env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Thistle Mail", "window"), null);
             await web.EnsureCoreWebView2Async(env);
         } catch (Exception e) { leaving = true; MessageBox.Show(this, e.Message, "Thistle Mail couldn't open its window"); Close(); return; }
-        engine.BeginOutputReadLine();
+        new System.Threading.Thread(Listen) { IsBackground = true }.Start();
         CoreWebView2 c = web.CoreWebView2;
         c.Settings.AreDevToolsEnabled = false;
         c.Settings.IsStatusBarEnabled = false;
@@ -113,6 +108,13 @@ sealed class MailWindow : Form {
         c.WebMessageReceived += delegate(object o, CoreWebView2WebMessageReceivedEventArgs e) { if (e.Source.StartsWith(home)) Said(json.Deserialize<Dictionary<string, object>>(e.WebMessageAsJson)); };
         c.Navigate(url);
         if (link != null) Tool(Quote(link));
+    }
+
+    /// Hears what the engine says until it ends. The first line was read already, so this has to go on reading the same way.
+    void Listen() {
+        string l;
+        while ((l = engine.StandardOutput.ReadLine()) != null) if (l.Contains("\"show\"") && !leaving) BeginInvoke(new Action(Forward));
+        if (!leaving && IsHandleCreated) BeginInvoke(new Action(delegate { if (leaving) return; leaving = true; MessageBox.Show(this, "Its engine stopped. Your mail is safe with your provider.", "Thistle Mail couldn't go on"); Close(); }));
     }
 
     static void Leave(string u) {

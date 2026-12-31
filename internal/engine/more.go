@@ -18,7 +18,7 @@ virgin     |Virgin Media Mail   |virginmedia.com,virgin.net,ntlworld.com,blueyon
 orange     |Orange Mail         |orange.fr,wanadoo.fr |imap.orange.fr |smtp.orange.fr:465 |password |https://messagerie.orange.fr/ |Turn on access for mail apps in Orange's webmail settings first.
 laposte    |Laposte.net         |laposte.net |imap.laposte.net |smtp.laposte.net:465 |password |https://www.laposte.net/ |-
 libero     |Libero Mail         |libero.it,iol.it,inwind.it,blu.it,giallo.it |imapmail.libero.it |smtp.libero.it:465 |app |https://mail.libero.it/ |Libero wants a password made for apps, in its security settings.
-tiscali    |Tiscali Mail        |tiscali.it |imap.tiscali.it |smtp.tiscali.it:587 |password |https://mail.tiscali.it/ |-
+tiscali    |Tiscali Mail        |tiscali.it |- |- |web |https://mail.tiscali.it/ |-
 bluewin    |Bluewin (Swisscom)  |bluewin.ch,bluemail.ch |imaps.bluewin.ch |smtpauths.bluewin.ch:465 |password |https://www.bluewin.ch/ |-
 telstra    |Telstra and BigPond |bigpond.com,bigpond.net.au,telstra.com |imap.telstra.com |smtp.telstra.com:465 |password |https://www.telstra.com.au/webmail |-
 seznam     |Seznam Email        |seznam.cz,email.cz,post.cz,spoluzaci.cz |imap.seznam.cz |smtp.seznam.cz:465 |password |https://email.seznam.cz/ |Turn on IMAP in Seznam's settings first. With two-step sign-in, use an app password.

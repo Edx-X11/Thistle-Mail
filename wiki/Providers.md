@@ -32,7 +32,6 @@ When it doesn't know an address, it looks up who runs mail for that domain, then
 | Orange Mail | orange.fr, wanadoo.fr | Your password | Turn on access for mail apps in Orange's webmail settings first. |
 | Laposte.net | laposte.net | Your password |  |
 | Libero Mail | libero.it, iol.it, inwind.it, blu.it, giallo.it | An app password | Libero wants a password made for apps, in its security settings. |
-| Tiscali Mail | tiscali.it | Your password |  |
 | Bluewin (Swisscom) | bluewin.ch, bluemail.ch | Your password |  |
 | Telstra and BigPond | bigpond.com, bigpond.net.au, telstra.com | Your password |  |
 | Seznam Email | seznam.cz, email.cz, post.cz, spoluzaci.cz | Your password | Turn on IMAP in Seznam's settings first. With two-step sign-in, use an app password. |
@@ -75,6 +74,7 @@ The same goes for addresses these services took over: Hotmail, MSN and Live are 
 These don't let other apps in, or not in a way we could check. Thistle Mail keeps them in your list and opens their site.
 
 - **Tuta.** Tuta only lets its own apps and site read your mail, because of how it encrypts it. Thistle Mail can keep a shortcut to it.
+- **Tiscali Mail.** Thistle Mail doesn't connect to this one directly, so it keeps a shortcut to its site.
 - **Sina Mail.** Thistle Mail doesn't connect to this one directly, so it keeps a shortcut to its site.
 - **Autistici/Inventati.** Thistle Mail doesn't connect to this one directly, so it keeps a shortcut to its site.
 - **VFEmail.** Thistle Mail doesn't connect to this one directly, so it keeps a shortcut to its site.

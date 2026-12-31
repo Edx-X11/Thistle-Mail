@@ -98,7 +98,7 @@ func (r reader) value(depth int) (v any, end bool, err error) {
 		return nil, false, errors.New("the server sent something nested too deeply")
 	}
 	c, err := r.ReadByte()
-	for err == nil && c == ' ' {
+	for err == nil && (c == ' ' || depth > 0 && (c == '\r' || c == '\n')) { // some servers break lines inside a list
 		c, err = r.ReadByte()
 	}
 	if err != nil {

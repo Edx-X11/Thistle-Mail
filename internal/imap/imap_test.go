@@ -15,7 +15,7 @@ func TestNames(t *testing.T) {
 }
 
 func TestReplies(t *testing.T) {
-	in := "* 3 FETCH (UID 9 FLAGS (\\Seen $x) BODY[HEADER.FIELDS (FROM \"TO\")] {5}\r\na)\r\nb X \"q\\\"(\" NIL)\r\n* OK [UIDVALIDITY 5] (odd text\r\n* LIST () NIL {3}\r\nabc\r\n* SEARCH\r\nT1 NO [X] bad \"quote\r\n"
+	in := "* 3 FETCH (UID 9 FLAGS (\\Seen $x) BODY[HEADER.FIELDS (FROM \"TO\")] {5}\r\na)\r\nb X \"q\\\"(\" NIL)\r\n* OK [UIDVALIDITY 5] (odd text\r\n* LIST (\r\n) NIL {3}\r\nabc\r\n* SEARCH\r\nT1 NO [X] bad \"quote\r\n"
 	r := reader{bufio.NewReader(strings.NewReader(in))}
 	a, err := r.response()
 	if err != nil {
