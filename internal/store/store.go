@@ -101,6 +101,9 @@ func (s *Store) Read(name string) ([]byte, error) {
 	return o, nil
 }
 
+// Has says whether something is kept under that name.
+func (s *Store) Has(name string) bool { _, err := os.Stat(s.path(name)); return err == nil }
+
 func (s *Store) Put(name string, v any) error {
 	b, err := json.Marshal(v)
 	if err != nil {

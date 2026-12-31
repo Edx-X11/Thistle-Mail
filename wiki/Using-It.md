@@ -84,4 +84,4 @@ Thistle Mail tells you about new mail while it's open. Android also checks in th
 
 ## Without a connection
 
-Messages you've opened before can still be read. Anything you send waits in the Outbox until you're back online.
+Messages you've opened before can still be read, and on computers so can the newest 50 in each inbox. Change that under **Settings, Have the newest messages ready**. Anything you send waits in the Outbox until you're back online.

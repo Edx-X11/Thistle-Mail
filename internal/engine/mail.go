@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"html"
@@ -428,6 +429,38 @@ func (e *Engine) raw(id, folder string, uid uint32) ([]byte, error) {
 		e.st.Write(name(v), b)
 	}
 	return b, err
+}
+
+// Ready fetches the newest n messages of a folder that aren't on this device yet, so they open at once and without a
+// connection. Big ones are left until they're asked for. It takes one at a time, so anything a person does goes first.
+func (e *Engine) Ready(ctx context.Context, id, folder string, n int) (int, error) {
+	e.cacheMu.Lock()
+	c := e.cached(id, folder)
+	e.cacheMu.Unlock()
+	hs := []Head{}
+	for _, h := range c.Heads {
+		hs = append(hs, *h)
+	}
+	newest(hs)
+	got := 0
+	for _, h := range hs[:old.Min(len(hs), old.Min(n, 500))] {
+		if ctx.Err() != nil {
+			return got, ctx.Err()
+		}
+		if h.Size > 3<<20 || e.st.Has(fmt.Sprintf("mail/%s/%s/%d/%d", id, folder, c.Validity, h.UID)) {
+			continue
+		}
+		if _, err := e.raw(id, folder, h.UID); err != nil {
+			var no *imap.Error
+			if errors.As(err, &no) {
+				continue
+			}
+			return got, err
+		}
+		got++
+		time.Sleep(30 * time.Millisecond)
+	}
+	return got, nil
 }
 
 func (e *Engine) Message(id, folder string, uid uint32) (*mime.Message, error) {

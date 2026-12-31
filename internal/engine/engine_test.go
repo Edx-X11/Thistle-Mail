@@ -376,6 +376,24 @@ func TestPinnedCertificate(t *testing.T) {
 }
 
 // Nothing readable may end up on the disk: not the mail, not the password, not a name.
+func TestReadyWithoutAConnection(t *testing.T) {
+	r := setup(t, true)
+	if n, err := r.e.Ready(r.e.life, r.id, "INBOX", 2); err != nil || n != 2 {
+		t.Fatal(n, err)
+	}
+	if n, err := r.e.Ready(r.e.life, r.id, "INBOX", 2); err != nil || n != 0 {
+		t.Fatal("fetched again", n, err)
+	}
+	h := r.list("INBOX")
+	r.s.Close()
+	r.e.mu.Lock()
+	r.e.lines[r.id].drop()
+	r.e.mu.Unlock()
+	if m, err := r.e.Message(r.id, "INBOX", h[0].UID); err != nil || m.Subject != "Third" {
+		t.Fatal(m, err)
+	}
+}
+
 func TestDiskIsEncrypted(t *testing.T) {
 	r := setup(t, true)
 	if _, err := r.e.Message(r.id, "INBOX", r.list("INBOX")[0].UID); err != nil {

@@ -17,6 +17,7 @@ Everything on the Settings page, and what it's set to at first.
 | **Time to undo** | 8 seconds | How long a message waits after you press Send |
 | **Tell me about new mail** | On | Notices from your system |
 | **Show who and what it's about** | On | Off, a notice only says there's new mail |
+| **Have the newest messages ready** | 50 in each inbox, on computers | Fetches them before you ask, so they open at once and without a connection. Off on phones until you choose it |
 | **Your setup** | | Takes your settings, contacts, scripts and more to another device in one locked file. [Moving](Moving) |
 | **Clear saved messages** | | Removes the mail saved on this device. It stays with your provider |
 | **Look for a new version once a week** | Off | Asks GitHub. **Look now** asks once |

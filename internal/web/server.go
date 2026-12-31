@@ -433,6 +433,9 @@ func (s *Server) Do(ctx context.Context, name string, body io.Reader) (any, erro
 		return e.List(q.Account, q.Folder, q.N, q.Saved)
 	case "search":
 		return e.Search(q.Account, q.Folder, q.Text)
+	case "ready":
+		n, err := e.Ready(ctx, q.Account, q.Folder, int(q.N))
+		return map[string]int{"n": n}, err
 	case "message":
 		return e.Message(q.Account, q.Folder, q.UID)
 	case "pages": // how many pages are open, for tests

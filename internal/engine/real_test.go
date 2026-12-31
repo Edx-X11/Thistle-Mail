@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"bytes"
 	"crypto/rand"
 	"net"
 	"os"
@@ -105,4 +106,76 @@ func TestRealServer(t *testing.T) {
 	if l, _ = e.List(a.ID, "INBOX", 60, false); len(l.Heads) > 0 && l.Heads[0].UID == u {
 		t.Fatal("still in the inbox")
 	}
+
+	// whole folders: out, in, renamed, removed
+	fs, _ = e.Folders(a.ID, true)
+	for _, f := range fs {
+		if f.Title != "Öl & Gas" {
+			continue
+		}
+		var x, y bytes.Buffer
+		if n, err := e.Export(e.life, a.ID, f.Name, &x, func() {}); err != nil || n != 1 {
+			t.Fatal(n, err)
+		}
+		name := "Kopie ä " + newID()
+		if err := e.Create(a.ID, name); err != nil {
+			t.Fatal(err)
+		}
+		to := ""
+		for _, g := range must(e.Folders(a.ID, false)) {
+			if g.Title == name {
+				to = g.Name
+			}
+		}
+		for want := (Brought{1, 0, 0}); ; want = (Brought{0, 1, 0}) { // the second time it's all there already
+			b, err := e.Import(e.life, a.ID, to, bytes.NewReader(x.Bytes()), func(Brought) {})
+			if err != nil || b != want {
+				t.Fatal(b, want, err)
+			}
+			if b.Here == 1 {
+				break
+			}
+		}
+		if _, err := e.Export(e.life, a.ID, to, &y, func() {}); err != nil || y.String() != x.String() {
+			t.Fatalf("not the same after going out and in: %v\n%.600s\n---\n%.600s", err, x.String(), y.String())
+		}
+		if _, err := e.ReadAll(a.ID, to); err != nil {
+			t.Fatal(err)
+		}
+		if to, err = e.Rename(a.ID, to, "Ümbenannt "+newID()); err != nil {
+			t.Fatal(err)
+		}
+		if x, err := e.List(a.ID, to, 60, false); err != nil || len(x.Heads) != 1 || !x.Heads[0].Starred || !x.Heads[0].Seen {
+			t.Fatalf("%+v %v", x, err)
+		}
+		if e.role(a.ID, "trash") == "" { // it's made when something is first thrown away
+			u := must(e.List(a.ID, to, 60, false)).Heads[0].UID
+			if _, err := e.Delete(a.ID, to, []uint32{u}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if e.role(a.ID, "trash") == "" {
+			t.Log("this server doesn't say which folder is the bin")
+			if err := e.with(a.ID, "", true, func(c *imap.Client) error { c.Select("INBOX"); return c.RemoveFolder(to) }); err != nil {
+				t.Fatal(err)
+			}
+			continue
+		}
+		if _, err := e.RemoveFolder(a.ID, to); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := e.Empty(a.ID, e.role(a.ID, "trash")); err != nil {
+			t.Fatal(err)
+		}
+		if x, err := e.List(a.ID, e.role(a.ID, "trash"), 60, false); err != nil || len(x.Heads) != 0 {
+			t.Fatalf("%+v %v", x, err)
+		}
+	}
+}
+
+func must[T any](v T, err error) T {
+	if err != nil {
+		panic(err)
+	}
+	return v
 }
