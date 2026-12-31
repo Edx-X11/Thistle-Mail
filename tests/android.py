@@ -12,7 +12,7 @@ def nodes():
     try: return [n.attrib for n in ET.fromstring(t[t.index('<?xml'):]).iter('node')]
     except Exception: return []
 words = lambda n: ' '.join(filter(None, (n.get('text'), n.get('content-desc'), n.get('hint'))))
-def find(w, n=25, cls=''):
+def find(w, n=12, cls=''):
     for _ in range(n):
         for x in nodes():
             if re.search(w, words(x)) and cls in x['class']: return x
@@ -21,10 +21,10 @@ def tap(w, **k):
     x = find(w, **k)
     if not x: check(False, f'find {w}'); return
     a, b, c, d = map(int, re.findall(r'\d+', x['bounds'])); adb('shell', 'input', 'tap', str((a + c) // 2), str((b + d) // 2)); time.sleep(1.2)
-def fill(w, t): tap(w, cls='EditText'); adb('shell', 'input', 'keycombination', '113', '29'); adb('shell', 'input', 'text', t); time.sleep(.5); adb('shell', 'input', 'keyevent', '111'); time.sleep(1)
+def fill(w, t): tap(w, cls='EditText'); adb('shell', 'input', 'keycombination', '113', '29'); adb('shell', 'input', 'text', t); time.sleep(1)
 fake = subprocess.Popen([FAKE], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True); P = json.loads(fake.stdout.readline())
 for p in P.values(): adb('reverse', f'tcp:{p}', f'tcp:{p}')
-adb('install', '-r', APK); adb('shell', 'pm', 'grant', ID, 'android.permission.POST_NOTIFICATIONS'); adb('logcat', '-c'); adb('shell', 'am', 'start', '-n', ID + '/.MainActivity')
+adb('install', '-r', APK); adb('shell', 'pm', 'grant', ID, 'android.permission.POST_NOTIFICATIONS'); [adb('shell', 'pm', 'disable-user', k) for k in ('com.google.android.inputmethod.latin', 'com.android.inputmethod.latin')]; adb('logcat', '-c'); adb('shell', 'am', 'start', '-n', ID + '/.MainActivity')
 if len(sys.argv) > 3: check(find("web viewer is too old", 40) is not None, 'a phone with a very old web viewer is told what to do'); shot('old'); fake.kill(); sys.exit(bad > 0)
 check(find('Welcome to Thistle Mail', 60) is not None, 'it starts')
 if bad: open('shots/log.txt', 'w').write(adb('logcat', '-d')); print(adb('logcat', '-d', '-s', 'chromium', 'ThistleMail', 'GoLog', 'AndroidRuntime')[-3000:]); sys.exit(1); shot('welcome')
