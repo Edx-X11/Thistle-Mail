@@ -43,9 +43,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with: { go-version: stable }
-      - name: GreenMail
+      - name: GreenMail # 2.1.3 crashes when a folder is removed that a closed connection once had open, so that step may fail here
         run: go test -v -run Real ./internal/engine
-        env: { REAL_IMAP: '127.0.0.1:3993', REAL_SMTP: '127.0.0.1:3465', REAL_USER: me@example.com, REAL_PASS: secret }
+        env: { REAL_IMAP: '127.0.0.1:3993', REAL_SMTP: '127.0.0.1:3465', REAL_USER: me@example.com, REAL_PASS: secret, REAL_CANT_REMOVE: 'yes' }
       - name: Dovecot and Postfix
         if: always()
         run: sudo sh tests/server.sh && go test -v -run Real ./internal/engine

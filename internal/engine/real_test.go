@@ -162,6 +162,10 @@ func TestRealServer(t *testing.T) {
 			continue
 		}
 		if _, err := e.RemoveFolder(a.ID, to); err != nil {
+			if os.Getenv("REAL_CANT_REMOVE") != "" && cut(err) {
+				t.Log("not removed, as expected here:", err)
+				continue
+			}
 			t.Fatal(err)
 		}
 		if _, err := e.Empty(a.ID, e.role(a.ID, "trash")); err != nil {
