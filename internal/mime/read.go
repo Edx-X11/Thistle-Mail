@@ -13,6 +13,8 @@ import (
 	"regexp"
 	"strings"
 	"time"
+
+	"github.com/Edx-X11/Thistle-Mail/internal/old"
 )
 
 // Header keeps every value of each field, by lower-case name.
@@ -388,6 +390,11 @@ func (m *Message) walk(h Header, body []byte, depth int, digest bool) {
 		switch {
 		case kind == "message/rfc822":
 			name = "message.eml"
+			if ih, _ := Split(data); ih.Get("Subject") != "" {
+				if s := []rune(fileName(Words(ih.Get("Subject")))); len(s) > 0 {
+					name = string(s[:old.Min(len(s), 60)]) + ".eml"
+				}
+			}
 		case kind == "text/calendar":
 			name = "invite.ics"
 		default:

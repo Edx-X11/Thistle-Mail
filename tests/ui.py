@@ -74,7 +74,7 @@ with sync_playwright() as pw:
 
     # attachments of other kinds
     rows.filter(has_text='Fwd: Your room').click(); p.wait_for_selector('.files .pic img'); check(until(lambda: p.locator('.files .pic img').evaluate('i => i.naturalWidth') > 0), 'pictures have a preview'); shot('attached'); p.click('.files .pic'); p.wait_for_selector('dialog >> text=view.png'); p.keyboard.press('Escape')
-    p.click('.files >> text=message.eml'); d = p.locator('dialog'); d.locator('text=Glen Hotel').wait_for(); check(p.frame_locator('dialog iframe').locator('text=two nights').count() == 1 and p.evaluate('window.hacked') is None and until(lambda: d.locator('.pic img').evaluate('i => i.naturalWidth') > 0), 'a message inside a message opens, with its own files'); shot('within'); p.keyboard.press('Escape'); until(lambda: p.locator('dialog').count() == 0)
+    p.click('.files >> text=Your room.eml'); d = p.locator('dialog'); d.locator('text=Glen Hotel').wait_for(); check(p.frame_locator('dialog iframe').locator('text=two nights').count() == 1 and p.evaluate('window.hacked') is None and until(lambda: d.locator('.pic img').evaluate('i => i.naturalWidth') > 0), 'a message inside a message opens, with its own files'); shot('within'); p.keyboard.press('Escape'); until(lambda: p.locator('dialog').count() == 0)
     rows.filter(has_text='Secret plans').click(); p.wait_for_selector('.note:has-text("OpenPGP")'); check(True, "mail it can't open says so")
 
     # reply, with the forgotten attachment script on

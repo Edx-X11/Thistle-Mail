@@ -12,13 +12,20 @@ On a computer there are three parts: mailboxes on the left, messages in the midd
 
 ## Reading
 
-Replies are grouped into one conversation. If you'd rather see each message by itself, turn off **Settings, Group replies together**.
+Replies are grouped into one conversation, with your own answers from Sent among them. If you'd rather see each message by itself, turn off **Settings, Group replies together**.
 
 The search box asks your provider's server, so it finds old mail that isn't saved on your device. It knows things like `from:morag has:file`. [What you can type](Searching)
 
 **Unread** hides what you've read.
 
 **More** on a message lets you mark it unread, print it or save it as a file. Buttons that your [scripts](Scripts) add are in there too.
+
+### Attachments
+
+- **Pictures** show a preview. Press one to see it large, and use the arrow keys for the next.
+- **A message attached to a message** opens in the app, with its own attachments.
+- **`winmail.dat`**, which Outlook sometimes sends, is unpacked into the files that are in it.
+- Anything else is saved to your Downloads.
 
 ### What the notes above a message mean
 
@@ -29,6 +36,7 @@ The search box asks your provider's server, so it finds old mail that isn't save
 | "Replies go to a different address" | The sender wants answers sent somewhere else | Check the address before you reply |
 | "Pictures from the web are off" | Loading a picture can tell the sender when and roughly where you read it | **Show pictures** for this message, or **Always for this sender** |
 | "Hidden trackers removed" | Tiny invisible pictures were there to report back | Nothing, they're gone |
+| "This message is encrypted with OpenPGP" or S/MIME | Thistle Mail doesn't have your key and can't open these | Save it under **More** and open it in a program that does |
 | "A newsletter or mailing list" | It says so itself | **Unsubscribe**, in one press when they allow it |
 | A card that says **Invitation** | Someone asked you to an event | Answer it there. [More](Invitations) |
 | "An invitation to chat" | Someone asked you into a [Patch](The-Patch) room | **Open the room**, if you know them |
