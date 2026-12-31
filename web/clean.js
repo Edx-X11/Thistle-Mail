@@ -40,9 +40,11 @@ const Clean = (() => {
         const says = claimed(e.textContent); if (says && /^http/.test(u.protocol) && !kin(site(says), site(u.hostname))) out.liars.push([says.slice(0, 80), u.hostname]);
       }
     }
-    if (/url\s*\(\s*["']?https?:/i.test(styles + d.body.innerHTML) && !opt.images) out.images ||= 1;
-    // the frame's rules stop these too, but there's no reason to leave them in
-    const dry = css => opt.images ? css : css.replace(/url\s*\(\s*(["']?)(?!["']?data:)[^)]*\)/gi, 'none').replace(/@import[^;]*;?/gi, ''); for (const e of d.body.querySelectorAll('[style]')) if (/url/i.test(e.getAttribute('style'))) e.setAttribute('style', dry(e.getAttribute('style')));
+    // CSS can spell "url" and "import" in roundabout ways, so say it plainly first, then take out whatever points at the web
+    const say = css => css.replace(/\\([0-9a-f]{1,6})[ \t\r\n\f]?/gi, (_, x) => { const n = parseInt(x, 16); return n > 31 && n < 0x110000 && !(n >= 0xd800 && n < 0xe000) && !'"\'\\<>{};'.includes(String.fromCodePoint(n)) ? String.fromCodePoint(n) : ' '; }).replace(/\\([g-z@(:/])/gi, '$1').replace(/\/\*[\s\S]*?\*\//g, ' ');
+    const WEB = /url\s*\(\s*["']?(?!\s*data:)|@import|(["'])\s*(?:https?:)?\/\//i, dry = css => opt.images ? css : say(css).replace(/@import[^;]*;?/gi, '').replace(/url\s*\(\s*(["']?)(?!["']?\s*data:)[^)]*\)?/gi, 'none').replace(/(["'])\s*(?:https?:)?\/\/[^"']*\1?/gi, '""');
+    for (const e of d.body.querySelectorAll('[style]')) { const c = e.getAttribute('style'); if (/[\\(@]/.test(c)) { if (/https?:|\/\//i.test(c) && WEB.test(say(c))) out.images ||= 1; e.setAttribute('style', dry(c)); } }
+    if (/https?:|\/\//i.test(styles) && WEB.test(say(styles))) out.images ||= 1;
     const w = d.createTreeWalker(d.body, NodeFilter.SHOW_COMMENT), dead = []; while (w.nextNode()) dead.push(w.currentNode); dead.forEach(n => n.remove());
     const web = opt.images ? ' https: http:' : '', attrs = ['style', 'bgcolor', 'class', 'dir'].map(k => { const v = k === 'style' ? (d.body.getAttribute(k) || '').replace(/height\s*:[^;]*/gi, '') : d.body.getAttribute(k); return v ? ` ${k}="${v.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"` : ''; }).join('');
     out.html = `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:${web}; style-src 'unsafe-inline'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width"><style>html{overflow-x:auto;overflow-y:hidden}body{margin:0;padding:16px;font:15px/1.5 system-ui,sans-serif;color:#1c1318;background:#fff;overflow-wrap:break-word}img{max-width:100%}img:not([height]){height:auto}a{color:#933f53}blockquote{margin-inline:0;padding-inline-start:12px;border-inline-start:2px solid #dcc0c7}pre{white-space:pre-wrap}</style><style>${dry(styles)}</style></head><body${attrs}>${d.body.innerHTML}</body></html>`;

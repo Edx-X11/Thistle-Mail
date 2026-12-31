@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 
@@ -34,6 +35,10 @@ func main() {
 		s.Put(box, []byte(fmt.Sprintf("From: %s\nTo: Maddie <me@example.com>\nSubject: %s\nMessage-ID: <%d@demo>\nDate: %s\n%s", from, subject, n, t.Format(time.RFC1123Z), rest)), t, flags...)
 	}
 	seen := `\Seen`
+	many, _ := strconv.Atoi(os.Getenv("MANY")) // MANY=20000 for a mailbox that's been used for years
+	for i := many; i > 0; i-- {
+		put("INBOX", 80*24*time.Hour+time.Duration(i)*time.Hour, fmt.Sprintf("Person %d <p%d@example.com>", i%300, i%300), fmt.Sprintf("Old message %d", i), fmt.Sprintf("\nThis is what number %d says.\n", i), seen)
+	}
 	put("INBOX", 70*24*time.Hour, "Old Friend <old@example.org>", "Long time no see", "\nRemember me?\n", seen)
 	put("INBOX", 50*time.Hour, "Glasgow Subway <news@subway.example>", "Your summer ticket", "List-ID: Tickets <t.subway.example>\nList-Unsubscribe: <https://subway.example/out>\nContent-Type: text/html; charset=utf-8\n\n<html><head><style>h1{color:#c46b00}</style></head><body><h1>Ride all summer</h1><p>Hello! Your ticket is ready. <a href=\"https://subway.example/t?utm_source=mail&id=7\">See it</a></p><img src=\"https://subway.example/map.png\" width=400 height=200 alt=\"Map\"><img src=\"https://track.example/p.gif\" width=1 height=1></body></html>\n")
 	put("INBOX", 30*time.Hour, "Morag MacLeod <morag@example.com>", "Hogmanay at ours?", "\nHi Maddie,\n\nWe're having people round on the 31st. Bring that playlist!\n\nMorag\n", seen)
