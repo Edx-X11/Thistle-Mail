@@ -151,6 +151,9 @@ with sync_playwright() as pw:
     p.click('#places >> text=Scripts'); p.wait_for_selector('h1:has-text("Scripts")')
     p.click('#places >> text=Feeds'); p.wait_for_selector('h1:has-text("Feeds")'); shot('feeds'); p.click('#places >> text=Settings'); p.wait_for_selector('h1:has-text("Settings")'); shot('settings')
 
+    # it stops while you're writing
+    p.click('#boxes button >> nth=0'); p.click('#write'); p.fill('#c-to', 'mum@example.org'); p.fill('#c-subject', 'Half done'); p.click('#editor'); p.keyboard.type('Dear Mum, I was just'); p.wait_for_timeout(3600); app.kill(); app.wait(20); p.on('dialog', lambda d: d.accept()); app, url = serve(); p.goto(url); p.wait_for_selector('.toast:has-text("Half done")'); p.click('text=Go on with it'); p.wait_for_selector('#compose'); check('I was just' in p.inner_text('#editor') and 'mum@' in p.input_value('#c-to'), "what you were writing survives a crash"); p.click('#compose >> [aria-label=Close]'); p.click('text=Throw away'); p.wait_for_timeout(300); check(p.evaluate("load('unsent')") is None, 'and is forgotten once you throw it away')
+
     # close it, open it again: everything is still there
     app.stdin.close(); app.wait(20); app, url = serve(); p.goto(url); p.wait_for_selector('.row >> nth=4'); check(until(lambda: p.evaluate(fill) == '#ff7ac0') and p.evaluate('Scripts.all.length') == 3, 'accounts, scripts and moods survive a restart'); p.click('#places >> text=Patch chat'); ch.locator('#nick').wait_for(); p.wait_for_timeout(300); check(ch.locator('#nick').input_value() == 'maddie', 'so does your chat name')
     p.evaluate("(async () => { for (const s of Scripts.all) { s.on = false; await Scripts.restart(s) } await Scripts.keep(); await Mood.ops['mood-use']({ id: '' }) })()"); p.wait_for_timeout(300)
