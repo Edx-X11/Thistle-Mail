@@ -11,3 +11,4 @@ apple/lib/
 windows/packages/
 node_modules/
 apple/ios/Info.plist
+__pycache__/

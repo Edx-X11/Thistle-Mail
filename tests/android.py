@@ -33,8 +33,8 @@ for w, v in (('Incoming server', '127.0.0.1'), ('Incoming port', P['imap']), ('O
     if not find(w, 2, 'EditText'): adb('shell', 'input', 'swipe', '500', '1500', '500', '900', '300'); time.sleep(1)
     fill(w, str(v))
 shot('servers')
-if not find('^Add account$', 2): adb('shell', 'input', 'swipe', '500', '1500', '500', '700', '300'); time.sleep(1)
-tap('^Add account$'); check(find('Photos from the loch', 40) is not None, 'mail arrives, over TLS'); shot('list')
+adb('shell', 'input', 'keyevent', '66') # Enter, from the last box
+check(find('Photos from the loch', 40) is not None, 'mail arrives, over TLS'); shot('list')
 tap('Photos from the loch'); check(find('Finally got them off the camera', 20) is not None, 'a message opens'); shot('read'); adb('shell', 'input', 'keyevent', '4'); time.sleep(1.5); check(find('Poster proof', 10) is not None, 'Back goes back to the list')
 adb('shell', 'am', 'start', '-a', 'android.intent.action.SENDTO', '-d', 'mailto:euan@example.net?subject=Hello', '-n', ID + '/.MainActivity'); x = find('euan@example.net', 15); check(x is not None, 'an email link starts a message'); shot('write'); adb('shell', 'input', 'keyevent', '4'); time.sleep(1); adb('shell', 'input', 'keyevent', '4')
 adb('shell', 'input', 'keyevent', '3'); time.sleep(4); fake.stdin.write('new While you were away\n'); fake.stdin.flush(); adb('shell', 'cmd', 'jobscheduler', 'run', '-f', ID, '1'); time.sleep(15); check('While you were away' in adb('shell', 'dumpsys', 'notification', '--noredact'), 'a notice about new mail in the background')
