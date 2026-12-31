@@ -7,7 +7,7 @@ fake = subprocess.Popen([tmp + '/fakemail'], cwd=ROOT, env={**os.environ, 'MANY'
 def tell(line, answer=True):
     fake.stdin.write(line + '\n'); fake.stdin.flush(); return json.loads(fake.stdout.readline()) if answer else None
 subjects = lambda box: [re.search(r'^Subject: (.*)$', base64.b64decode(m['Raw']).decode('latin-1'), re.M)[1].strip() for m in tell('look ' + box) or []]
-BOXES = ['INBOX', 'Archive', 'Trash', 'Junk', 'F&APY-hr', 'Drafts']; bad = []; gone = 0
+BOXES = ['INBOX', 'Sent', 'Archive', 'Trash', 'Junk', 'F&APY-hr', 'Drafts']; bad = []; gone = 0
 with sync_playwright() as pw:
     b = getattr(pw, os.environ.get("BROWSER", "chromium")).launch(); p = b.new_context(viewport={'width': 1280, 'height': 800}).new_page(); errors = []; p.on('pageerror', lambda e: errors.append(str(e))); p.on('dialog', lambda d: d.accept()); p.goto(url); p.wait_for_selector('.none h2')
     p.evaluate("ps => api('add', {new: {provider: 'other', name: 'Me', email: 'me@example.com', user: '', pass: 'thistle', sign: 'password', imap: {host: '127.0.0.1', port: ps.imap, security: 'tls'}, smtp: {host: '127.0.0.1', port: ps.smtp, security: 'tls'}}}).then(a => App.added(a))", ports); p.wait_for_selector('.row >> nth=6')
