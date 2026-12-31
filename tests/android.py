@@ -29,9 +29,10 @@ def tap(w, **k):
     if not x: check(False, f'find {w}'); return
     a, b, c, d = map(int, re.findall(r'\d+', x['bounds'])); adb('shell', 'input', 'tap', str((a + c) // 2), str((b + d) // 2)); time.sleep(1.2)
 def fill(w, t): # every box starts out empty. A slow phone can miss a tap, so look whether the words arrived
+    has = lambda: sum(t in (n.get('text') or '') and 'EditText' in n['class'] for n in nodes()); was = has() # another box may hold the same words
     for _ in range(3):
         tap(w, cls='EditText'); time.sleep(.5); adb('shell', 'input', 'text', t); time.sleep(1.2)
-        if any(t in (n.get('text') or '') and 'EditText' in n['class'] for n in nodes()) or 'assword' in w: return
+        if has() > was or 'assword' in w: return
 # A new emulator updates Google Play Services soon after it starts, and Android then closes every app that uses its fonts
 pid, since, end = '', time.time(), time.time() + 420
 while time.time() < end and time.time() - since < 100:
