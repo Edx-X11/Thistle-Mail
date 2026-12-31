@@ -8,7 +8,7 @@ const Setup = (() => {
     const kinds = h('div', { class: 'kinds' }), seek = h('input', { type: 'search', autocomplete: 'off', placeholder: 'Name or ending, like posteo or wp.pl', oninput: () => list() }), list = () => { const q = seek.value.trim().toLowerCase().replace(/^.*@/, ''); kinds.replaceChildren(...App.providers.filter(p => q ? p.name.toLowerCase().includes(q) || p.domains?.some(x => x.startsWith(q)) || p.id === 'other' : p.top).map(p => h('button', { onclick: () => choose(p, mail.value.trim(), true) }, p.name))); }; list();
     s.append(...[why && h('p', {}, why), h('form', { class: 'sheet', style: 'padding:0', onsubmit: async e => { e.preventDefault(); err.textContent = ''; b.disabled = true; try { const r = await api('find', { email: mail.value }); choose(r.provider, mail.value.trim(), r.sure); } catch (x) { err.textContent = x.message; } b.disabled = false; } }, h('label', {}, 'Your email address', mail), err), h('p', { class: 'dim' }, 'Or pick a provider:'), kinds, h('label', {}, `Find another (${App.providers.length - 1} services)`, seek)].filter(Boolean));
     const b = h('button', { class: 'main' }, 'Next'); s.querySelector('form').append(h('div', { class: 'acts' }, b));
-    const choose = (p, email, sure) => { d.close(); p.sign === 'web' || p.desk && phone ? web(p) : form(p, email, sure); };
+    const choose = (p, email, sure) => { d.close(); d.remove(); p.sign === 'web' || p.desk && phone ? web(p) : form(p, email, sure); };
   }
   /** Providers no other app can read: a shortcut to their own site. */
   function web(p) {

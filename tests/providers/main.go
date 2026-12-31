@@ -7,6 +7,7 @@ import (
 	"context"
 	"crypto/tls"
 	"encoding/xml"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -15,6 +16,7 @@ import (
 	"os"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 
 	"github.com/Edx-X11/Thistle-Mail/internal/engine"
@@ -86,6 +88,15 @@ func listed(d string) string {
 	return strings.Join(s, " ")
 }
 
+// say tells a wrong address from a server that only turns GitHub's machines away, as some home providers do.
+func say(way, addr string, err error) string {
+	var n net.Error
+	if errors.Is(err, syscall.ECONNRESET) || errors.Is(err, io.EOF) || errors.As(err, &n) && n.Timeout() {
+		return fmt.Sprintf("\n     (%s) %s didn't talk to this machine: %v", way, addr, err)
+	}
+	return fmt.Sprintf("\n     %s %s: %v", way, addr, err)
+}
+
 func main() {
 	var wg sync.WaitGroup
 	lines, bad := make([]string, len(engine.Providers)), make([]bool, len(engine.Providers))
@@ -110,19 +121,15 @@ func main() {
 			}
 			l := ""
 			if err := try(in, *p.IMAP); err != nil {
-				l += fmt.Sprintf("\n     in  %s: %v", p.IMAP.Addr(), err)
+				l += say("in ", p.IMAP.Addr(), err)
 			}
 			if err := try(out, *p.SMTP); err != nil {
-				l += fmt.Sprintf("\n     out %s: %v", p.SMTP.Addr(), err)
+				l += say("out", p.SMTP.Addr(), err)
 			}
 			if len(p.Domains) > 0 {
 				if x := listed(p.Domains[0]); x != "" && !(strings.Contains(x, p.IMAP.Host) && strings.Contains(x, p.SMTP.Host)) {
 					l += "\n     Thunderbird's list has " + x
 				}
-			}
-			if p.ID == "spectrum" { // turns GitHub's machines away, but Thunderbird's list agrees with ours
-				l = strings.ReplaceAll(l, "\n     in", "\n     (in)")
-				l = strings.ReplaceAll(l, "\n     out", "\n     (out)")
 			}
 			bad[i] = strings.Contains(l, "\n     in") || strings.Contains(l, "\n     out")
 			lines[i] = map[bool]string{false: "ok   ", true: "FAIL "}[bad[i]] + p.ID + l

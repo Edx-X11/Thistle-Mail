@@ -35,7 +35,7 @@ jobs:
           - { image: 'rockylinux/rockylinux:10', run: 'dnf install -qy /p/*x86_64.rpm' }
           - { image: 'archlinux:latest', run: 'pacman -Syu --noconfirm >/dev/null && pacman -U --noconfirm /p/*x86_64.pkg.tar.zst' }
           - { image: 'alpine:latest', run: 'apk add --allow-untrusted /p/*x86_64.apk' }
-          - { image: 'voidlinux/voidlinux:latest', run: 'cd /tmp && tar xzf /p/*linux-amd64.tar.gz && cd thistle-mail-* && sh install.sh' }
+          - { image: 'ghcr.io/void-linux/void-glibc-full:latest', run: 'cd /tmp && tar xzf /p/*linux-amd64.tar.gz && cd thistle-mail-* && sh install.sh' }
     steps:
       - uses: actions/download-artifact@v4
         with: { name: linux-x64, path: p }
