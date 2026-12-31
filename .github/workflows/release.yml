@@ -34,8 +34,14 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with: { go-version: stable }
-      - run: for a in amd64 arm64; do CGO_ENABLED=0 GOARCH=$a go build -trimpath -ldflags "-s -w -X main.version=$V" -o build/container/thistle-mail-$a ./cmd/thistle-mail; done
-        env: { V: '${{ needs.new.outputs.v }}' }
+      - run: for a in amd64 arm64; do CGO_ENABLED=0 GOARCH=$a go build -trimpath -ldflags "-s -w -X main.version=$V $(sh packaging/ids.sh)" -o build/container/thistle-mail-$a ./cmd/thistle-mail; done
+        env:
+          V: ${{ needs.new.outputs.v }}
+          MS_CLIENT_ID: ${{ vars.MS_CLIENT_ID }}
+          GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          YAHOO_CLIENT_ID: ${{ vars.YAHOO_CLIENT_ID }}
+          YAHOO_CLIENT_SECRET: ${{ secrets.YAHOO_CLIENT_SECRET }}
       - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3

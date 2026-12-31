@@ -7,7 +7,12 @@ on:
   workflow_dispatch:
 permissions: { contents: read }
 concurrency: { group: 'packages-${{ github.workflow }}-${{ github.ref }}', cancel-in-progress: true }
-env: { MS_CLIENT_ID: '${{ vars.MS_CLIENT_ID }}' }
+env:
+  MS_CLIENT_ID: ${{ vars.MS_CLIENT_ID }}
+  GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
+  GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+  YAHOO_CLIENT_ID: ${{ vars.YAHOO_CLIENT_ID }}
+  YAHOO_CLIENT_SECRET: ${{ secrets.YAHOO_CLIENT_SECRET }}
 jobs:
   linux:
     strategy: { fail-fast: false, matrix: { include: [{ os: ubuntu-24.04, a: x64 }, { os: ubuntu-24.04-arm, a: arm64 }] } }

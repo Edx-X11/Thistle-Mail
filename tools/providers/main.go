@@ -29,7 +29,10 @@ func main() {
 			where = "Your own domain"
 		}
 		if p.ID == "outlook" {
-			p.Help += " [Setting it up](Outlook)"
+			p.Help += " [Setting it up](Signing-In)"
+		}
+		if p.Browser == "google" {
+			p.Help += " Or [sign in on Google's page](Signing-In)."
 		}
 		fmt.Printf("| %s | %s | %s | %s |\n", p.Name, where, sign[p.Sign], p.Help)
 	}

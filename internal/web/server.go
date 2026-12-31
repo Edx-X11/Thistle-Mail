@@ -27,11 +27,11 @@ import (
 )
 
 type Info struct {
-	Version   string `json:"version"`
-	Platform  string `json:"platform"` // windows, darwin, linux, freebsd, android or ios
-	Key       string `json:"key"`      // where the storage key is kept
-	Microsoft bool   `json:"microsoft"`
-	Thistle   bool   `json:"thistle"` // the browser is installed here
+	Version  string          `json:"version"`
+	Platform string          `json:"platform"` // windows, darwin, linux, freebsd, android or ios
+	Key      string          `json:"key"`      // where the storage key is kept
+	SignIn   map[string]bool `json:"signIn"`   // which browser sign-ins this build can do by itself
+	Thistle  bool            `json:"thistle"`  // the browser is installed here
 }
 
 type Server struct {
@@ -56,7 +56,7 @@ func New(e *engine.Engine, info Info) *Server {
 	if info.Platform == "" {
 		info.Platform = runtime.GOOS
 	}
-	info.Microsoft = engine.MicrosoftClient != ""
+	info.SignIn = engine.Built()
 	return &Server{E: e, Info: info, Token: hex.EncodeToString(b), left: time.Now()}
 }
 
@@ -131,6 +131,18 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		http.SetCookie(w, &http.Cookie{Name: s.cookie(), Value: s.Token, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode})
 		http.Redirect(w, r, "/", http.StatusSeeOther)
+		return
+	}
+	if r.URL.Path == "/signed-in" && r.Method == "GET" { // a provider's page sending someone back. It proves itself with its state
+		h.Set("Content-Type", "text/html; charset=utf-8")
+		h.Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'")
+		title, text := "You're signed in", "Go back to Thistle Mail. You can close this page."
+		if !s.E.BrowserBack(r.URL.Query()) {
+			title, text = "That didn't work", "Go back to Thistle Mail and try again. You can close this page."
+		} else if s.Show != nil {
+			s.Show()
+		}
+		fmt.Fprintf(w, `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Thistle Mail</title><body style="margin:0;min-height:100vh;display:grid;place-content:center;text-align:center;background:#160c12;color:#f1dfe3;font:17px/1.6 system-ui,sans-serif"><h1 style="margin:0;color:#fff4f6">%s</h1><p>%s</p></body></html>`, title, text)
 		return
 	}
 	pass := ""
@@ -303,6 +315,8 @@ type request struct {
 	ID       string           `json:"id"`
 	Email    string           `json:"email"`
 	Client   string           `json:"client"`
+	Secret   string           `json:"secret"`
+	Code     string           `json:"code"`
 	Name     string           `json:"name"`
 	Sign     string           `json:"signature"`
 	Color    string           `json:"color"`
@@ -352,6 +366,18 @@ func (s *Server) Do(ctx context.Context, name string, body io.Reader) (any, erro
 			return nil, errors.New("nothing to add")
 		}
 		a, err := e.MicrosoftFinish(q.ID, *q.New)
+		return map[string]any{"account": a}, err
+	case "browser":
+		at := s.Address()
+		if at == "" { // from a terminal: nobody is listening, so the address gets pasted in
+			at = "127.0.0.1:1"
+		}
+		return e.BrowserStart(q.Account, q.What, q.Client, q.Secret, q.Email, "http://"+at+"/signed-in")
+	case "browser-finish":
+		if q.New == nil {
+			return nil, errors.New("nothing to add")
+		}
+		a, err := e.BrowserFinish(q.ID, q.Code, *q.New)
 		return map[string]any{"account": a}, err
 	case "folders":
 		return e.Folders(q.Account, q.Fresh)

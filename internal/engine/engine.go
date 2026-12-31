@@ -39,11 +39,12 @@ type Account struct {
 	Files     bool        `json:"files"`
 	Refresh   string      `json:"refresh,omitempty"`
 	Client    string      `json:"client,omitempty"`
+	Secret    string      `json:"secret,omitempty"`
 	Web       string      `json:"web,omitempty"`
 }
 
 // Public is the account without its secrets, for the page.
-func (a Account) Public() Account { a.Pass, a.Refresh = "", ""; return a }
+func (a Account) Public() Account { a.Pass, a.Refresh, a.Secret = "", "", ""; return a }
 
 type Event struct {
 	Type string `json:"type"`
@@ -238,8 +239,11 @@ func (e *Engine) Add(a Account) (*Account, error) {
 			a.Pass = old.Pass
 		}
 		if a.Refresh == "" && same {
-			a.Refresh, a.Client = old.Refresh, old.Client
+			a.Refresh, a.Client, a.Secret = old.Refresh, old.Client, old.Secret
 		}
+	}
+	if _, browser := services[a.Sign]; !browser {
+		a.Refresh, a.Client, a.Secret = "", "", ""
 	}
 	if a.Sign == "web" {
 		if !strings.HasPrefix(a.Web, "https://") {
@@ -377,7 +381,7 @@ func (e *Engine) Remove(id string) error {
 // ---- connections
 
 func (e *Engine) who(a *Account) (smtp.Who, error) {
-	if a.Sign == "microsoft" {
+	if _, browser := services[a.Sign]; browser {
 		t, err := e.token(a)
 		return smtp.Who{User: a.User, Token: t}, err
 	}

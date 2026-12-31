@@ -3,7 +3,7 @@
 set -eu
 cd "$(dirname "$0")/.."; export VERSION="$(cat VERSION)"; out="$PWD/dist"; mkdir -p "$out" build/man
 case "$(uname -m)" in x86_64) a=amd64; m=x86_64 ;; aarch64|arm64) a=arm64; m=aarch64 ;; esac
-flags="-s -w -X main.version=$VERSION -X github.com/Edx-X11/Thistle-Mail/internal/engine.MicrosoftClient=${MS_CLIENT_ID:-}"
+flags="-s -w -X main.version=$VERSION $(sh packaging/ids.sh)"
 CGO_ENABLED=1 go build -trimpath -ldflags "$flags" -o build/linux/thistle-mail ./cmd/thistle-mail
 CGO_ENABLED=0 go build -trimpath -ldflags "$flags" -o build/linux/static/thistle-mail ./cmd/thistle-mail # for musl, so Alpine
 gzip -9nc packaging/thistle-mail.1 > build/man/thistle-mail.1.gz

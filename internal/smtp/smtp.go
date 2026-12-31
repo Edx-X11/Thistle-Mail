@@ -39,7 +39,12 @@ type bearer struct{ user, token string }
 func (b bearer) Start(*smtp.ServerInfo) (string, []byte, error) {
 	return "XOAUTH2", []byte("user=" + b.user + "\x01auth=Bearer " + b.token + "\x01\x01"), nil
 }
-func (bearer) Next(_ []byte, more bool) ([]byte, error) { return []byte{}, nil }
+func (bearer) Next(_ []byte, more bool) ([]byte, error) {
+	if more { // an error report: an empty line gets the real reply
+		return []byte{}, nil
+	}
+	return nil, nil
+}
 
 type Who struct{ User, Pass, Token string }
 

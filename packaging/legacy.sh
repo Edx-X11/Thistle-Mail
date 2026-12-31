@@ -5,7 +5,7 @@ set -eu
 cd "$(dirname "$0")/.."; GO="${GO:-go}"; v="$(cat VERSION)"; root="$PWD"; w=build/legacy/src; mkdir -p dist
 "$GO" version | grep -q 'go1\.20\.' || { echo "This needs Go 1.20"; exit 1; }
 rm -rf build/legacy; mkdir -p $w; cp -R go.mod VERSION cmd internal web $w/; (cd $w && sed 's/^go .*/go 1.20/' go.mod > m && mv m go.mod)
-flags="-s -w -X main.version=$v-legacy -X github.com/Edx-X11/Thistle-Mail/internal/engine.MicrosoftClient=${MS_CLIENT_ID:-}"
+flags="-s -w -X main.version=$v-legacy $(sh packaging/ids.sh)"
 one() { (cd $w && CGO_ENABLED=0 GOOS=$1 GOARCH=$2 GOTOOLCHAIN=local "$root/build/go" build -trimpath -ldflags "$flags ${4:-}" -o "$root/build/legacy/$3" ./cmd/thistle-mail); }
 printf '#!/bin/sh\nexec "%s" "$@"\n' "$(command -v "$GO")" > build/go; chmod +x build/go
 for a in 386 amd64; do

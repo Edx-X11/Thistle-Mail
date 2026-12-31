@@ -42,8 +42,9 @@ type Box struct {
 
 type Server struct {
 	User, Pass string
-	Plus       bool // MOVE, UIDPLUS and IDLE
-	IMAP, SMTP int  // ports
+	Token      string // takes this through XOAUTH2, when set
+	Plus       bool   // MOVE, UIDPLUS and IDLE
+	IMAP, SMTP int    // ports
 	mu         sync.Mutex
 	Boxes      []*Box
 	Sent       []Mail // what came in over SMTP
@@ -308,6 +309,15 @@ func (s *Server) imap(c net.Conn) {
 			} else {
 				say("+ ")
 				b, _ := base64.StdEncoding.DecodeString(line())
+				if strings.ToUpper(rest) == "XOAUTH2" {
+					if in = s.token(b); !in {
+						say("+ eyJzdGF0dXMiOiI0MDAifQ==")
+						line()
+						say("%s NO [AUTHENTICATIONFAILED] Invalid credentials", tag)
+						continue
+					}
+					break
+				}
 				if f := strings.Split(string(b), "\x00"); len(f) == 3 {
 					u, p = f[1], f[2]
 				}
@@ -519,6 +529,15 @@ func (s *Server) imap(c net.Conn) {
 	}
 }
 
+func (s *Server) token(b []byte) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.Token != "" && string(b) == "user="+s.User+"\x01auth=Bearer "+s.Token+"\x01\x01"
+}
+
+// Renew changes the token that's taken.
+func (s *Server) Renew(t string) { s.mu.Lock(); s.Token = t; s.mu.Unlock() }
+
 func (s *Server) smtp(c net.Conn) {
 	t := textproto.NewConn(c)
 	say := func(f string, a ...any) { t.PrintfLine(f, a...) }
@@ -532,13 +551,20 @@ func (s *Server) smtp(c net.Conn) {
 		cmd := strings.ToUpper(l)
 		switch {
 		case strings.HasPrefix(cmd, "EHLO"):
-			say("250-fake\r\n250-8BITMIME\r\n250 AUTH PLAIN LOGIN")
+			say("250-fake\r\n250-8BITMIME\r\n250 AUTH PLAIN LOGIN XOAUTH2")
 		case strings.HasPrefix(cmd, "AUTH PLAIN "):
 			b, _ := base64.StdEncoding.DecodeString(l[11:])
 			if in = string(b) == "\x00"+s.User+"\x00"+s.Pass; in {
 				say("235 hello")
 			} else {
 				say("535 5.7.8 Username and password not accepted")
+			}
+		case strings.HasPrefix(cmd, "AUTH XOAUTH2 "):
+			b, _ := base64.StdEncoding.DecodeString(l[13:])
+			if in = s.token(b); in {
+				say("235 hello")
+			} else {
+				say("535 5.7.8 Username and token not accepted")
 			}
 		case cmd == "QUIT":
 			say("221 bye")

@@ -3,7 +3,7 @@
 set -eu
 cd "$(dirname "$0")/../.."; out="${1:-dist}"; v="$(cat VERSION)"; app="build/mac/Thistle Mail.app"; m="$app/Contents/MacOS"; min=13.0
 rm -rf build/mac; mkdir -p "$m" "$app/Contents/Resources" "$out"
-flags="-s -w -X main.version=$v -X github.com/Edx-X11/Thistle-Mail/internal/engine.MicrosoftClient=${MS_CLIENT_ID:-}"
+flags="-s -w -X main.version=$v $(sh packaging/ids.sh)"
 for a in arm64 amd64; do
   t=$([ $a = arm64 ] && echo arm64 || echo x86_64)
   CGO_ENABLED=0 GOOS=darwin GOARCH=$a go build -trimpath -ldflags "$flags" -o build/mac/core-$a ./cmd/thistle-mail

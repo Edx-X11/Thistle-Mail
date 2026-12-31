@@ -2,7 +2,7 @@
 
 - [Getting started](Getting-Started)
 - [Providers](Providers)
-- [Outlook](Outlook)
+- [Signing in](Signing-In)
 - [Scripts](Scripts)
 - [Moods](Moods)
 - [The Patch](The-Patch)

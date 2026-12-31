@@ -8,8 +8,8 @@ When it doesn't know an address, it looks up who runs mail for that domain, then
 
 | Provider | Addresses | You sign in with | Good to know |
 |---|---|---|---|
-| Gmail | gmail.com, googlemail.com | An app password | Google wants a 16-letter app password here, not your usual one. Turn on 2-Step Verification first, then make one. Some work and school accounts don't allow them. |
-| Outlook | outlook.com, hotmail.com, live.com, msn.com, hotmail.co.uk, live.co.uk, and more | A code on Microsoft's page | Microsoft signs you in on its own page with a short code. In Outlook.com, turn on Settings, Mail, Forwarding and IMAP first. [Setting it up](Outlook) |
+| Gmail | gmail.com, googlemail.com | An app password | Google wants a 16-letter app password here, not your usual one. Turn on 2-Step Verification first, then make one. Some work and school accounts don't allow them. Or [sign in on Google's page](Signing-In). |
+| Outlook | outlook.com, hotmail.com, live.com, msn.com, hotmail.co.uk, live.co.uk, and more | A code on Microsoft's page | Microsoft signs you in on its own page with a short code. In Outlook.com, turn on Settings, Mail, Forwarding and IMAP first. [Setting it up](Signing-In) |
 | iCloud Mail | icloud.com, me.com, mac.com | An app password | Apple wants an app-specific password. Make one under Sign-In and Security. |
 | Yahoo Mail | yahoo.com, yahoo.co.uk, yahoo.de, yahoo.fr, yahoo.it, yahoo.es, and more | An app password | Yahoo wants an app password. Make one under Security. |
 | AOL Mail | aol.com, aol.co.uk, aim.com, verizon.net, compuserve.com, cs.com, and more | An app password | AOL wants an app password. Make one under Security. |

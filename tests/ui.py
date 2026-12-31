@@ -1,5 +1,5 @@
 """Uses the real app in a real browser against the pretend provider: python3 tests/ui.py [folder for pictures]"""
-import base64, json, os, re, subprocess, sys, tempfile, time
+import base64, json, os, re, subprocess, sys, tempfile, time, urllib.parse
 from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -38,6 +38,13 @@ with sync_playwright() as pw:
     check(p.request.get(url.split('?')[0]).status == 403, 'the page is shut without its key')
     p.goto(url); p.wait_for_selector('.none h2'); check('?k=' not in p.url, 'the key leaves the address'); shot('welcome')
     check(p.request.post(url.split('?')[0] + 'api/start', headers={'Content-Type': 'application/json', 'Host': 'evil.example'}, data='{}').status == 403, 'another host name is turned away')
+
+    # signing in on Google's page, as far as that goes without Google
+    p.click('text=Add an account >> nth=0'); p.click('.kinds >> text=Gmail'); d = p.locator('dialog'); check(d.locator('input[type=password]').count() == 1, 'Gmail takes an app password'); d.get_by_label('Email address').fill('me@gmail.com'); d.locator('text=Sign in with Google').click(); p.wait_for_selector('dialog >> text=Google client ID')
+    check(d.locator('input[type=password]').count() == 0 and d.get_by_label('Email address').input_value() == 'me@gmail.com', 'or Google\'s own page'); shot('google'); d.get_by_label('Google client ID').fill('test-id'); d.get_by_label('Client secret').fill('test-secret'); d.locator('button.main').click()
+    to = p.locator("dialog a:has-text(\"Open Google's page\")").get_attribute('href'); ask = dict(urllib.parse.parse_qsl(to.split('?')[1])); check(to.startswith('https://accounts.google.com/') and ask['redirect_uri'] == url.split('?')[0] + 'signed-in' and ask['code_challenge_method'] == 'S256' and 'test-secret' not in to, 'Google is asked properly'); shot('google-wait')
+    q = c.new_page(); q.goto(url.split('?')[0] + 'signed-in?code=evil&state=guess'); check("didn't work" in q.inner_text('body'), 'a made-up answer is turned away'); q.goto(ask['redirect_uri'] + '?error=access_denied&state=' + ask['state']); q.close()
+    p.wait_for_selector('dialog .err:has-text("turned down")'); check(True, 'saying no there is understood here'); p.click('dialog >> text=Back'); p.locator('dialog').get_by_label('Close').first.click()
 
     # add an account
     p.click('text=Add an account >> nth=0'); p.fill('dialog input[type=search]', 'posteo'); check(p.locator('.kinds button').count() == 2, 'providers can be searched'); shot('add')

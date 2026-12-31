@@ -1,7 +1,7 @@
 #!/bin/sh
 # Builds the engine for iPhones and for the simulator.   apple/ios/core.sh
 set -eu
-cd "$(dirname "$0")/../.."; v="$(cat VERSION)"; flags="-s -w -X main.version=$v -X github.com/Edx-X11/Thistle-Mail/internal/engine.MicrosoftClient=${MS_CLIENT_ID:-}"
+cd "$(dirname "$0")/../.."; v="$(cat VERSION)"; flags="-s -w -X main.version=$v $(sh packaging/ids.sh)"
 one() { # sdk, arch as Go says it, arch as Apple says it, target
   mkdir -p build/ios; sdk="$(xcrun --sdk $1 --show-sdk-path)"
   CGO_ENABLED=1 GOOS=ios GOARCH=$2 CC="$(xcrun --sdk $1 -f clang)" CGO_CFLAGS="-isysroot $sdk -target $3-apple-ios17.0$4" CGO_LDFLAGS="-isysroot $sdk -target $3-apple-ios17.0$4" \

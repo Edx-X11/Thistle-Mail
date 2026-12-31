@@ -29,7 +29,8 @@ type term struct {
 	json  bool
 	in    *bufio.Reader
 	shell bool
-	last  int // the number read last, so Enter goes on to the next
+	ended bool // nothing more will be typed
+	last  int  // the number read last, so Enter goes on to the next
 }
 
 type row struct {
@@ -237,7 +238,8 @@ func (t *term) ask(q string, secret bool) string {
 			fmt.Fprint(os.Stderr, "(it will show as you type) ")
 		}
 	}
-	l, _ := t.in.ReadString('\n')
+	l, err := t.in.ReadString('\n')
+	t.ended = err != nil
 	return strings.TrimRight(l, "\r\n")
 }
 
@@ -288,6 +290,9 @@ func (t *term) add([]string) error {
 	if p.Sign == "microsoft" {
 		return t.microsoft(a)
 	}
+	if engine.Built()[p.Browser] && !strings.HasPrefix(strings.ToLower(t.ask("Sign in with your browser? [Y/n]", false)), "n") {
+		return t.browser(p.Browser, a)
+	}
 	a.Pass = t.ask("Password", true)
 	var got engine.Account
 	if err := t.call("add", req{"new": a}, &got); err != nil {
@@ -297,10 +302,36 @@ func (t *term) add([]string) error {
 	return nil
 }
 
+func (t *term) browser(kind string, a engine.Account) error {
+	var s engine.SignIn
+	if err := t.call("browser", req{"what": kind, "email": a.Email}, &s); err != nil {
+		return err
+	}
+	fmt.Fprintf(os.Stderr, "Open this in a browser and say yes there:\n\n%s\n\n", tame(s.Page))
+	q := "Then press Enter. If the browser ended on a page that wouldn't load, paste its address here"
+	if s.Type {
+		q = "Then type the code it shows you"
+	}
+	for {
+		var r struct{ Account *engine.Account }
+		if err := t.call("browser-finish", req{"id": s.ID, "code": t.ask(q, false), "new": a}, &r); err != nil {
+			return err
+		}
+		if r.Account != nil {
+			fmt.Println(r.Account.Email + " is ready.")
+			return nil
+		}
+		fmt.Fprintln(os.Stderr, "Nothing has come back yet.")
+		if t.ended {
+			return errors.New("the sign-in wasn't finished")
+		}
+	}
+}
+
 func (t *term) microsoft(a engine.Account) error {
 	client := ""
 	if engine.MicrosoftClient == "" {
-		fmt.Fprintln(os.Stderr, "This build has no Microsoft client ID of its own. How to make one: https://github.com/Edx-X11/Thistle-Mail/wiki/Outlook")
+		fmt.Fprintln(os.Stderr, "This build has no Microsoft client ID of its own. How to make one: https://github.com/Edx-X11/Thistle-Mail/wiki/Signing-In")
 		client = strings.TrimSpace(t.ask("Microsoft client ID", false))
 	}
 	var s engine.SignIn

@@ -4,7 +4,7 @@ All your mail in one place, with no server in between.
 
 - [Getting started](Getting-Started)
 - [Providers](Providers): what works, and what each one wants
-- [Outlook](Outlook): the one-time Microsoft setup
+- [Signing in](Signing-In): Outlook, Gmail, iCloud, Yahoo and Zoho
 - [Scripts](Scripts): rules and buttons in RBIScript
 - [Moods](Moods)
 - [The Patch](The-Patch): chat

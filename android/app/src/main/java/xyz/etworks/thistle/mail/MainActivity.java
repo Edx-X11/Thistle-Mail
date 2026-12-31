@@ -39,6 +39,7 @@ import org.json.JSONObject;
 
 public final class MainActivity extends Activity {
     static volatile boolean visible;
+    private static long gone; // when the web viewer last stopped
     private WebView web;
     private FrameLayout box;
     private String home = "";
@@ -72,6 +73,16 @@ public final class MainActivity extends Activity {
         web.addJavascriptInterface(new Bridge(), "ThistleShell");
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return leave(r.getUrl().toString()); }
+            @Override public boolean onRenderProcessGone(WebView v, android.webkit.RenderProcessGoneDetail d) { // the phone wanted its memory back, or the viewer crashed or was updated. Unhandled, that would close the whole app
+                android.util.Log.w("ThistleMail", "The web viewer stopped. Crashed: " + d.didCrash());
+                long now = android.os.SystemClock.elapsedRealtime(), before = gone;
+                gone = now;
+                if (before != 0 && now - before < 5000) return false; // it keeps happening, so let the app close
+                box.removeView(v);
+                v.destroy();
+                recreate();
+                return true;
+            }
         });
         web.setWebChromeClient(new WebChromeClient() {
             @Override public boolean onCreateWindow(WebView v, boolean dialog, boolean tapped, Message m) { // a link that wants a new window

@@ -24,9 +24,11 @@ type Provider struct {
 	SMTP    *imap.Server `json:"smtp,omitempty"`
 	// Sign: "password", "app" (a password made for one app), "microsoft", or "web" when only their own site works
 	Sign string `json:"sign"`
-	Help string `json:"help"`
-	Link string `json:"link,omitempty"` // where that password is made
-	Web  string `json:"web"`
+	// Browser is the sign-in on the provider's own page, where there is one: "google" or "yahoo"
+	Browser string `json:"browser,omitempty"`
+	Help    string `json:"help"`
+	Link    string `json:"link,omitempty"` // where that password is made
+	Web     string `json:"web"`
 	// Files says the server puts sent mail in Sent by itself
 	Files bool `json:"files"`
 	Desk  bool `json:"desk"` // only on a computer
@@ -43,13 +45,13 @@ func out(h string, port int) *imap.Server {
 }
 
 var Providers = []Provider{
-	{ID: "gmail", Top: true, Name: "Gmail", Domains: []string{"gmail.com", "googlemail.com"}, MX: []string{"google.com", "googlemail.com"}, IMAP: tlsAt("imap.gmail.com"), SMTP: out("smtp.gmail.com", 465), Sign: "app", Files: true, Web: "https://mail.google.com/",
+	{ID: "gmail", Top: true, Name: "Gmail", Domains: []string{"gmail.com", "googlemail.com"}, MX: []string{"google.com", "googlemail.com"}, IMAP: tlsAt("imap.gmail.com"), SMTP: out("smtp.gmail.com", 465), Sign: "app", Browser: "google", Files: true, Web: "https://mail.google.com/",
 		Help: "Google wants a 16-letter app password here, not your usual one. Turn on 2-Step Verification first, then make one. Some work and school accounts don't allow them.", Link: "https://myaccount.google.com/apppasswords"},
 	{ID: "outlook", Top: true, Name: "Outlook", Domains: []string{"outlook.com", "hotmail.com", "live.com", "msn.com", "hotmail.co.uk", "live.co.uk", "outlook.de", "hotmail.de", "hotmail.fr", "live.de"}, MX: []string{"outlook.com"}, IMAP: tlsAt("outlook.office365.com"), SMTP: out("smtp-mail.outlook.com", 587), Sign: "microsoft", Files: true, Web: "https://outlook.live.com/mail/",
 		Help: "Microsoft signs you in on its own page with a short code. In Outlook.com, turn on Settings, Mail, Forwarding and IMAP first.", Link: "https://outlook.live.com/mail/0/options/mail/accounts"},
 	{ID: "icloud", Top: true, Name: "iCloud Mail", Domains: []string{"icloud.com", "me.com", "mac.com"}, MX: []string{"icloud.com"}, IMAP: tlsAt("imap.mail.me.com"), SMTP: out("smtp.mail.me.com", 587), Sign: "app", Web: "https://www.icloud.com/mail",
 		Help: "Apple wants an app-specific password. Make one under Sign-In and Security.", Link: "https://account.apple.com/account/manage"},
-	{ID: "yahoo", Top: true, Name: "Yahoo Mail", Domains: []string{"yahoo.com", "yahoo.co.uk", "yahoo.de", "yahoo.fr", "yahoo.it", "yahoo.es", "yahoo.ca", "ymail.com", "rocketmail.com"}, MX: []string{"yahoodns.net"}, IMAP: tlsAt("imap.mail.yahoo.com"), SMTP: out("smtp.mail.yahoo.com", 465), Sign: "app", Files: true, Web: "https://mail.yahoo.com/",
+	{ID: "yahoo", Top: true, Name: "Yahoo Mail", Domains: []string{"yahoo.com", "yahoo.co.uk", "yahoo.de", "yahoo.fr", "yahoo.it", "yahoo.es", "yahoo.ca", "ymail.com", "rocketmail.com"}, MX: []string{"yahoodns.net"}, IMAP: tlsAt("imap.mail.yahoo.com"), SMTP: out("smtp.mail.yahoo.com", 465), Sign: "app", Browser: "yahoo", Files: true, Web: "https://mail.yahoo.com/",
 		Help: "Yahoo wants an app password. Make one under Security.", Link: "https://login.yahoo.com/account/security"},
 	{ID: "aol", Top: true, Name: "AOL Mail", Domains: []string{"aol.com", "aol.co.uk", "aim.com"}, IMAP: tlsAt("imap.aol.com"), SMTP: out("smtp.aol.com", 465), Sign: "app", Files: true, Web: "https://mail.aol.com/",
 		Help: "AOL wants an app password. Make one under Security.", Link: "https://login.aol.com/account/security"},
