@@ -13,7 +13,8 @@ func TestWords(t *testing.T) {
 		"=?utf-8?Q?Gr=C3=BC=C3=9Fe?= aus Dresden": "Grüße aus Dresden",
 		"=?UTF-8?B?8J+M?= =?UTF-8?B?pw==?=":       "🌧", // one letter cut in half between two words
 		"=?iso-8859-1?q?Caf=E9_=80?=":             "Café €",
-		"=?koi8-r?B?8NLJ18XU?=":                   "=?koi8-r?B?8NLJ18XU?=", // left for the page
+		"=?koi8-r?B?8NLJ18XU?=":                   "Привет",
+		"=?gb2312?B?xOM=?=": "=?gb2312?B?xOM=?=", // left for the page
 		"plain \u00e9":                            "plain é",
 		"=?utf-8?Q?a=0D=0ABcc:_x@y.z?=":           "a  Bcc: x@y.z",
 	} {

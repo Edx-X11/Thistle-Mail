@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: test -z "$(gofmt -l .)" && go vet ./... && go test -race ./...
-      - run: node tests/scripts.mjs
+      - run: node tests/scripts.mjs && for z in Europe/Berlin America/New_York Australia/Sydney UTC; do TZ=$z node tests/invites.mjs || exit 1; done
       - run: go build -o build/ ./cmd/thistle-mail ./tests/fakemail && python3 tests/cli.py build/thistle-mail build/fakemail
       - run: go test ./internal/imap -fuzz FuzzReplies -fuzztime 30s && go test ./internal/mime -fuzz FuzzRead -fuzztime 30s
   browsers:
@@ -27,7 +27,7 @@ jobs:
       - uses: actions/setup-go@v5
         with: { go-version: stable }
       - run: pip install --break-system-packages playwright && python3 -m playwright install --with-deps ${{ matrix.browser }}
-      - run: python3 tests/ui.py shots
+      - run: python3 tests/ui.py shots && python3 tests/hard.py
         env: { BROWSER: '${{ matrix.browser }}' }
       - if: always()
         uses: actions/upload-artifact@v4
