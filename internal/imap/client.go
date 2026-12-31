@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -434,10 +435,22 @@ func (c *Client) find(rs []*response, err error) ([]uint32, error) {
 	return out, nil
 }
 
+// Set writes messages the way a command wants them, with runs made short: 1:4,9.
 func Set(uids []uint32) string {
-	s := make([]string, len(uids))
-	for i, u := range uids {
-		s[i] = strconv.FormatUint(uint64(u), 10)
+	us := append([]uint32{}, uids...)
+	sort.Slice(us, func(i, j int) bool { return us[i] < us[j] })
+	var s []string
+	for i := 0; i < len(us); {
+		j := i
+		for j+1 < len(us) && us[j+1] <= us[j]+1 {
+			j++
+		}
+		if x := strconv.FormatUint(uint64(us[i]), 10); us[i] == us[j] {
+			s = append(s, x)
+		} else {
+			s = append(s, x+":"+strconv.FormatUint(uint64(us[j]), 10))
+		}
+		i = j + 1
 	}
 	return strings.Join(s, ",")
 }
@@ -490,9 +503,23 @@ func (c *Client) Create(name string) error {
 	return err
 }
 
-// Append stores a message in a folder and gives its UID when the server says it.
-func (c *Client) Append(folder, flags string, msg []byte) (uint32, error) {
-	rs, err := c.do(fmt.Sprintf("APPEND %s (%s) {%d}", quote(folder), flags, len(msg)), func(string) ([]byte, error) {
+func (c *Client) Rename(from, to string) error {
+	_, err := c.Do("RENAME " + quote(from) + " " + quote(to))
+	return err
+}
+
+func (c *Client) RemoveFolder(name string) error {
+	_, err := c.Do("DELETE " + quote(name))
+	return err
+}
+
+// Append stores a message in a folder and gives its UID when the server says it. at may be zero for now.
+func (c *Client) Append(folder, flags string, at time.Time, msg []byte) (uint32, error) {
+	date := ""
+	if !at.IsZero() {
+		date = ` "` + at.Format("_2-Jan-2006 15:04:05 -0700") + `"`
+	}
+	rs, err := c.do(fmt.Sprintf("APPEND %s (%s)%s {%d}", quote(folder), flags, date, len(msg)), func(string) ([]byte, error) {
 		return append(append([]byte{}, msg...), '\r', '\n'), nil
 	})
 	if err != nil {

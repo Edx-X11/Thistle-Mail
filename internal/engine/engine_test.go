@@ -264,6 +264,91 @@ func TestDrafts(t *testing.T) {
 	}
 }
 
+func TestWholeFolders(t *testing.T) {
+	both(t, func(t *testing.T, r *rig) {
+		r.s.Put("Archive", letter("Morag <morag@example.com>", "Mbox", "From the top.\n>From below.\n\nFrom a paragraph.\n"), time.Date(2020, 2, 3, 4, 5, 6, 0, time.UTC), `\Flagged`)
+		r.s.Put("Archive", letter("Euan <euan@example.net>", "Later", "Second"), time.Now(), `\Seen`, `\Answered`)
+		var f bytes.Buffer
+		n, err := r.e.Export(r.e.life, r.id, "Archive", &f, func() {})
+		if err != nil || n != 2 || !strings.HasPrefix(f.String(), "From morag@example.com Mon Feb  3 04:05:06 2020\nStatus: O\nX-Status: F\n") || !strings.Contains(f.String(), "\n>From the top.\n>>From below.\n\n>From a paragraph.\n") {
+			t.Fatalf("%d %v\n%s", n, err, f.String())
+		}
+		if err := r.e.Create(r.id, "Old mail"); err != nil {
+			t.Fatal(err)
+		}
+		b, err := r.e.Import(r.e.life, r.id, "Old mail", bytes.NewReader(f.Bytes()), func(Brought) {})
+		if err != nil || b != (Brought{2, 0, 0}) {
+			t.Fatal(b, err)
+		}
+		if b, err = r.e.Import(r.e.life, r.id, "Old mail", bytes.NewReader(f.Bytes()), func(Brought) {}); err != nil || b != (Brought{0, 2, 0}) {
+			t.Fatal("a second go should add nothing", b, err)
+		}
+		var g bytes.Buffer
+		if _, err := r.e.Export(r.e.life, r.id, "Old mail", &g, func() {}); err != nil || g.String() != f.String() {
+			t.Fatalf("not the same after going out and in: %v\n%s\n---\n%s", err, f.String(), g.String())
+		}
+		if n, err := r.e.ReadAll(r.id, "Old mail"); err != nil || n != 1 {
+			t.Fatal(n, err)
+		}
+		to, err := r.e.Rename(r.id, "Old mail", "Älter")
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, x := range []string{"Archive", "INBOX", "nowhere"} {
+			if _, err := r.e.Rename(r.id, x, "Mine"); err == nil {
+				t.Fatal("renamed " + x)
+			}
+			if _, err := r.e.RemoveFolder(r.id, x); err == nil {
+				t.Fatal("removed " + x)
+			}
+			if _, err := r.e.Empty(r.id, x); err == nil {
+				t.Fatal("emptied " + x)
+			}
+		}
+		if n, err := r.e.RemoveFolder(r.id, to); err != nil || n != 2 {
+			t.Fatal(n, err)
+		}
+		if l, _ := r.e.List(r.id, "Trash", 60, false); len(l.Heads) != 2 {
+			t.Fatal("its messages should be in the bin", len(l.Heads))
+		}
+		if n, err := r.e.Empty(r.id, "Trash"); err != nil || n != 2 {
+			t.Fatal(n, err)
+		}
+	})
+}
+
+func TestReadMbox(t *testing.T) {
+	type got struct {
+		body  string
+		flags string
+		year  int
+	}
+	read := func(s string) (out []got, bad int, err error) {
+		err = fromMbox(strings.NewReader(s), func(raw []byte, fl []string, at time.Time) error {
+			if raw == nil {
+				bad++
+				return nil
+			}
+			_, b, _ := strings.Cut(string(raw), "\r\n\r\n")
+			out = append(out, got{b, strings.Join(fl, " "), at.Year()})
+			return nil
+		})
+		return
+	}
+	g, bad, err := read("\xef\xbb\xbfFrom 1234@xxx Tue Mar 03 10:11:12 +0000 2020\r\nX-Gmail-Labels: Inbox,Starred,Unread\r\nSubject: a\r\n\r\nHi\r\nFrom me, not a new one\r\n>From you\r\n\r\nFrom x Tue Mar  3 10:11:12 2020\nSubject: b\n\n" + strings.Repeat("long", 40000) + "\n\nFrom y Tue Mar  3 10:11:12 2020\nSubject: c\n\nbad\x00\n")
+	if err != nil || bad != 1 || len(g) != 2 || g[0] != (got{"Hi\r\nFrom me, not a new one\r\nFrom you\r\n", `\Flagged`, 2020}) || g[1].flags != `\Seen` || len(g[1].body) != 160002 {
+		t.Fatalf("%.300v %d %v", g, bad, err)
+	}
+	if g, _, err := read("Subject: only one\n\nHello"); err != nil || len(g) != 1 || g[0].body != "Hello" {
+		t.Fatal(g, err)
+	}
+	for _, s := range []string{"", "just text", "PK\x03\x04"} {
+		if _, _, err := read(s); err == nil {
+			t.Fatalf("%q was taken for mail", s)
+		}
+	}
+}
+
 func TestWrongPassword(t *testing.T) {
 	r := setup(t, true)
 	a, _ := r.e.account(r.id)

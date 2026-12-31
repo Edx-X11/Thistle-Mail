@@ -8,6 +8,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -24,6 +26,7 @@ import (
 
 // term is one use of the terminal: which account, and how to reach the mail (our own, or the open app's).
 type term struct {
+	web   func(method, path string, body io.Reader) (*http.Response, error) // the app's own address, for whole files
 	call  func(cmd string, q, out any) error
 	want  string // an account's address, or ""
 	json  bool
@@ -51,7 +54,7 @@ func init() {
 	}
 	terminal = map[string]func(*term, []string) error{
 		"accounts": (*term).accounts, "add": (*term).add, "folders": (*term).folders, "list": (*term).list, "read": (*term).read, "save": (*term).save,
-		"search": (*term).search, "send": (*term).send, "reply": (*term).reply, "unread": (*term).unread, "watch": (*term).watch,
+		"export": (*term).export, "import": (*term).bring, "search": (*term).search, "send": (*term).send, "reply": (*term).reply, "unread": (*term).unread, "watch": (*term).watch,
 		"delete": func(t *term, a []string) error { return t.each(a, "delete", req{}) }, "archive": move("archive"), "junk": move("junk"),
 		"star": flag("starred", true), "unstar": flag("starred", false), "seen": flag("seen", true), "unseen": flag("seen", false),
 	}
@@ -74,6 +77,24 @@ func inTerminal(dir string, words []string) error {
 		rest = append(rest, words[i])
 	}
 	t.call = func(c string, q, out any) error { return tell(dir, c, q, out) }
+	via := func(at, key string) func(string, string, io.Reader) (*http.Response, error) {
+		return func(method, path string, body io.Reader) (*http.Response, error) {
+			q, err := http.NewRequest(method, "http://"+at+path, body)
+			if err != nil {
+				return nil, err
+			}
+			q.Header.Set("Authorization", "Bearer "+key)
+			q.Header.Set("X-Thistle", "1")
+			c := http.Client{Transport: &http.Transport{Proxy: nil}}
+			return c.Do(q)
+		}
+	}
+	if b, err := os.ReadFile(filepath.Join(dir, "running.json")); err == nil {
+		var r running
+		if json.Unmarshal(b, &r) == nil && strings.HasPrefix(r.Address, "127.0.0.1:") {
+			t.web = via(r.Address, r.Token)
+		}
+	}
 	var x any
 	if err := t.call("accounts", req{}, &x); err == errNone {
 		s, done, err := start(dir)
@@ -90,6 +111,7 @@ func inTerminal(dir string, words []string) error {
 			done()
 		}()
 		s.E.StartSending()
+		t.web = via(s.Address(), s.Token)
 		t.call = func(c string, q, out any) error {
 			b, _ := json.Marshal(q)
 			v, err := s.Do(context.Background(), c, bytes.NewReader(b))
@@ -465,6 +487,86 @@ func newest(l []engine.Head, n int) []engine.Head {
 		l = l[:n]
 	}
 	return l
+}
+
+// one is the account to use where only one will do.
+func (t *term) one() (*engine.Account, error) {
+	as, err := t.mine()
+	if err != nil {
+		return nil, err
+	}
+	if len(as) != 1 {
+		return nil, errors.New("say which account, with -A me@example.com")
+	}
+	return &as[0], nil
+}
+
+func no(r *http.Response) error {
+	b, _ := io.ReadAll(io.LimitReader(r.Body, 1<<16))
+	var x struct{ Error string }
+	if json.Unmarshal(b, &x) == nil && x.Error != "" {
+		return errors.New(x.Error)
+	}
+	return errors.New(strings.TrimSpace(string(b)))
+}
+
+func (t *term) export(a []string) error {
+	if st, err := os.Stdout.Stat(); err == nil && st.Mode()&os.ModeCharDevice != 0 {
+		return errors.New("send it to a file: thistle-mail export archive > archive.mbox")
+	}
+	x, err := t.one()
+	if err != nil {
+		return err
+	}
+	f, err := t.folder(x.ID, strings.Join(a, " "))
+	if err != nil {
+		return err
+	}
+	r, err := t.web("GET", "/api/export?"+url.Values{"account": {x.ID}, "folder": {f}, "name": {"mail"}}.Encode(), nil)
+	if err != nil {
+		return err
+	}
+	defer r.Body.Close()
+	if r.StatusCode != 200 {
+		return no(r)
+	}
+	if _, err = io.Copy(os.Stdout, r.Body); err != nil {
+		return errors.New("it broke off, so the file isn't whole")
+	}
+	return nil
+}
+
+func (t *term) bring(a []string) error {
+	if len(a) == 0 {
+		return errors.New("say which file: thistle-mail import old.mbox archive")
+	}
+	x, err := t.one()
+	if err != nil {
+		return err
+	}
+	to, err := t.folder(x.ID, strings.Join(a[1:], " "))
+	if err != nil {
+		return err
+	}
+	f, err := os.Open(a[0])
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	r, err := t.web("POST", "/api/import?"+url.Values{"account": {x.ID}, "folder": {to}}.Encode(), f)
+	if err != nil {
+		return err
+	}
+	defer r.Body.Close()
+	if r.StatusCode != 200 {
+		return no(r)
+	}
+	var b engine.Brought
+	if err := json.NewDecoder(r.Body).Decode(&b); err != nil {
+		return err
+	}
+	fmt.Printf("%d added, %d there already, %d couldn't be used.\n", b.Added, b.Here, b.Refused)
+	return nil
 }
 
 func (t *term) search(a []string) error {

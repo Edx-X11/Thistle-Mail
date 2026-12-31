@@ -204,7 +204,7 @@ func (e *Engine) deliver(o *Outgoing) {
 		if !a.Files {
 			if sent := e.role(a.ID, "sent"); sent != "" {
 				if b, err := o.Draft.Write(true); err == nil {
-					if e.with(a.ID, "", true, func(c *imap.Client) error { _, err := c.Append(sent, `\Seen`, b); return err }) != nil {
+					if e.with(a.ID, "", true, func(c *imap.Client) error { _, err := c.Append(sent, `\Seen`, time.Time{}, b); return err }) != nil {
 						e.tell("note", "Your message was sent, but a copy couldn't be put in Sent.")
 					}
 				}
@@ -245,7 +245,7 @@ func (e *Engine) SaveDraft(id string, d mime.Draft, old *Place) (*Place, error) 
 		return nil, errors.New("this account has no Drafts folder")
 	}
 	p := &Place{Folder: box}
-	if err = e.with(id, "", true, func(c *imap.Client) (err error) { p.UID, err = c.Append(box, `\Draft \Seen`, b); return }); err != nil {
+	if err = e.with(id, "", true, func(c *imap.Client) (err error) { p.UID, err = c.Append(box, `\Draft \Seen`, time.Time{}, b); return }); err != nil {
 		return nil, err
 	}
 	if old != nil && old.UID != 0 && old.Folder == box {

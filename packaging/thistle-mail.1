@@ -34,6 +34,12 @@ Show a message and mark it read.
 .BR save " \fInumber\fR [\fIdirectory\fR]"
 Save its attachments. Files that are there already are never replaced.
 .TP
+.BR export " [\fIfolder\fR]"
+Write a whole folder to standard output as an mbox file.
+.TP
+.BR import " \fIfile\fR [\fIfolder\fR]"
+Put the messages of an mbox or .eml file in a folder. Ones that are there already are left out.
+.TP
 .BI search " words"
 Search every folder but Junk and the bin, on the server.
 Besides plain words and "whole phrases" it knows from:, to:, cc:, subject:, has:file, is:unread, is:starred, is:answered,

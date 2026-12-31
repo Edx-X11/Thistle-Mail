@@ -47,6 +47,8 @@ In a terminal:
   thistle-mail reply 3 < text
   thistle-mail archive|delete|junk|star|seen|unseen 3 4
   thistle-mail folders | unread | watch
+  thistle-mail export archive > archive.mbox     a whole folder in one file
+  thistle-mail import old.mbox [folder]          and back in
   thistle-mail shell                        all of these at a prompt
 
   -A me@example.com   use that account      --json   for other programs

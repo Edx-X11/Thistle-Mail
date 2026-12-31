@@ -114,6 +114,16 @@ with sync_playwright() as pw:
     p.click('#write'); p.fill('#c-to', 'euan@example.net'); p.fill('#c-subject', 'Tea'); p.click('#compose >> text=More'); p.click('text=Ask people to something'); d = p.locator('dialog').last; d.get_by_label('Where').fill('Kelvingrove'); shot('ask'); d.locator('text=Add it').click(); p.wait_for_selector('#compose .note:has-text("Kelvingrove")'); p.click('#send'); p.wait_for_selector('.toast:has-text("Sent: Tea")', timeout=20000)
     raw = base64.b64decode(tell('sent', True)[-1]['Raw']).decode(); check('method=REQUEST' in raw and 'LOCATION:Kelvingrove' in raw and 'Kelvingrove' in raw.split('text/calendar')[0], 'and you can ask people to something')
 
+    # whole folders
+    p.click('#boxes button:has-text("Sent")'); p.wait_for_selector('.row'); p.click('#boxmenu'); shot('folder'); check(p.locator('dialog >> text=Rename').count() == 0, "the provider's own folders keep their names")
+    with p.expect_download() as dl: p.click('text=Save all of it as a file')
+    dl.value.save_as(tmp + '/sent.mbox'); n = open(tmp + '/sent.mbox').read().count('\nMessage-ID:'); check(dl.value.suggested_filename == 'me@example.com Sent.mbox' and n >= 3, 'a folder saves as one file')
+    p.click('text=New folder'); p.fill('dialog input', 'Old'); p.click('text=Make folder'); p.click('#boxes button:has-text("Old")'); p.click('#boxmenu')
+    with p.expect_file_chooser() as fc: p.click('text=Bring in mail from a file')
+    fc.value.set_files(tmp + '/sent.mbox'); p.wait_for_selector(f'.toast:has-text("{n} messages added")'); check(until(lambda: rows.count() == n), 'and comes back in'); p.click('#boxmenu'); p.click('dialog >> text=Rename'); p.fill('dialog input', 'Älter'); p.click('dialog button.main'); check(until(lambda: 'Älter' in p.inner_text('#boxes') and rows.count() == n), 'a folder can be renamed')
+    rows.nth(0).hover(); rows.nth(0).locator('input').click(); rows.nth(n - 1).click(modifiers=['Shift']); check(until(lambda: f'{n} picked' in p.inner_text('#bulk')), 'Shift picks everything between'); p.click('#bulk >> text=Cancel')
+    p.click('#boxmenu'); p.click('text=Remove this folder'); p.click('dialog button:text-is("Remove")'); check(until(lambda: 'Älter' not in p.inner_text('#boxes')), 'and removed')
+
     # later
     p.click('#boxes button >> nth=0'); rows.filter(has_text='Come and test').click(); p.wait_for_selector('text=Open the room'); p.keyboard.press('l'); p.wait_for_selector('dialog >> text=Tomorrow morning'); shot('later'); p.click('dialog >> text=Tomorrow morning'); check(until(lambda: rows.filter(has_text='Come and test').count() == 0) and 'Later' in p.inner_text('#boxes'), 'a message can wait until later')
     p.click('.toast >> text=Undo'); check(until(lambda: rows.filter(has_text='Come and test').count() == 1), 'or not after all'); p.evaluate("Later.add([App.shown().find(m => m.subject.includes('Come and test'))], new Date(Date.now() + 1500))"); until(lambda: rows.filter(has_text='Come and test').count() == 0)

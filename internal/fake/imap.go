@@ -416,6 +416,20 @@ func (s *Server) imap(c net.Conn) {
 			s.mu.Lock()
 			s.Boxes = append(s.Boxes, &Box{Name: args(rest)[0], Validity: 9, Next: 1})
 			s.mu.Unlock()
+		case "RENAME", "DELETE":
+			a := args(rest)
+			s.mu.Lock()
+			t := s.box(a[0])
+			if t != nil && cmd == "RENAME" {
+				t.Name = a[1]
+			} else if t != nil {
+				s.Boxes = slices.DeleteFunc(s.Boxes, func(b *Box) bool { return b == t })
+			}
+			s.mu.Unlock()
+			if t == nil {
+				say("%s NO No such folder", tag)
+				continue
+			}
 		case "NOOP":
 			if box != nil {
 				s.mu.Lock()
@@ -527,11 +541,16 @@ func (s *Server) imap(c net.Conn) {
 			io.ReadFull(r, b)
 			line()
 			a, fl, _ := strings.Cut(rest[:i], "(")
+			at := time.Now()
+			if x, d, ok := strings.Cut(fl, `"`); ok {
+				fl = x
+				at, _ = time.Parse("_2-Jan-2006 15:04:05 -0700", strings.Trim(d, `" `))
+			}
 			s.mu.Lock()
 			t := s.box(args(a)[0])
 			var u uint32
 			if t != nil {
-				u = s.put(t, b, time.Now(), strings.Fields(strings.Trim(fl, " ()")))
+				u = s.put(t, b, at, strings.Fields(strings.Trim(fl, " ()")))
 			}
 			s.mu.Unlock()
 			say("%s OK [APPENDUID 7 %d] kept", tag, u)

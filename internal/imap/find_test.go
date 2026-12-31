@@ -42,3 +42,11 @@ func FuzzQuery(f *testing.F) {
 		}
 	})
 }
+
+func TestSet(t *testing.T) {
+	for want, in := range map[string][]uint32{"": nil, "7": {7}, "1:4,9,11:12": {3, 1, 2, 4, 9, 12, 11}, "5": {5, 5}} {
+		if got := Set(in); got != want {
+			t.Errorf("%v gave %s, not %s", in, got, want)
+		}
+	}
+}

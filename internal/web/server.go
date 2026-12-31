@@ -165,6 +165,18 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.events(w, r)
 	case r.URL.Path == "/api/file" && r.Method == "GET":
 		s.file(w, r)
+	case r.URL.Path == "/api/export" && r.Method == "GET":
+		s.export(w, r)
+	case r.URL.Path == "/api/import" && r.Method == "POST" && r.Header.Get("X-Thistle") != "": // another site can't send that header
+		q := r.URL.Query()
+		b, err := s.E.Import(r.Context(), q.Get("account"), q.Get("folder"), r.Body, func(b engine.Brought) { s.E.Tell("import", b) })
+		w.Header().Set("Content-Type", "application/json")
+		if err != nil {
+			w.WriteHeader(http.StatusBadRequest)
+			json.NewEncoder(w).Encode(map[string]any{"error": sentence(err.Error()), "done": b})
+			return
+		}
+		json.NewEncoder(w).Encode(b)
 	case r.URL.Path == "/seed.js":
 		s.seed(w)
 	case strings.HasPrefix(r.URL.Path, "/api/"):
@@ -247,6 +259,26 @@ func (s *Server) seed(w http.ResponseWriter) {
 		v = json.RawMessage("{}")
 	}
 	fmt.Fprintf(w, "(()=>{const s=%s;for(const k in s)if(localStorage.getItem(k)===null)localStorage.setItem(k,s[k]);const put=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){put.call(this,k,v);if(this===localStorage&&/^patch\\.|^weather/.test(k)){const o={};for(let i=0;i<localStorage.length;i++){const n=localStorage.key(i);if(/^patch\\.|^weather/.test(n))o[n]=localStorage.getItem(n);}fetch('/api/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:'patch',value:o})}).catch(()=>{});}};})();", v)
+}
+
+// export sends a whole folder as an mbox file, as it comes from the provider.
+func (s *Server) export(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	begun := false
+	_, err := s.E.Export(r.Context(), q.Get("account"), q.Get("folder"), w, func() {
+		begun = true
+		h := w.Header()
+		h.Set("Content-Type", "application/octet-stream")
+		h.Set("Content-Disposition", stdmime.FormatMediaType("attachment", map[string]string{"filename": q.Get("name") + ".mbox"}))
+	})
+	if err == nil {
+		return
+	}
+	if !begun {
+		http.Error(w, sentence(err.Error()), http.StatusBadGateway)
+		return
+	}
+	panic(http.ErrAbortHandler) // half a mailbox must not look like a whole one
 }
 
 var viewable = map[string]bool{"image/png": true, "image/jpeg": true, "image/gif": true, "image/webp": true}
@@ -383,6 +415,18 @@ func (s *Server) Do(ctx context.Context, name string, body io.Reader) (any, erro
 		return e.Folders(q.Account, q.Fresh)
 	case "create":
 		return ok, e.Create(q.Account, q.Name)
+	case "read-all":
+		n, err := e.ReadAll(q.Account, q.Folder)
+		return map[string]int{"n": n}, err
+	case "empty":
+		n, err := e.Empty(q.Account, q.Folder)
+		return map[string]int{"n": n}, err
+	case "rename":
+		to, err := e.Rename(q.Account, q.Folder, q.Name)
+		return map[string]string{"to": to}, err
+	case "remove-folder":
+		n, err := e.RemoveFolder(q.Account, q.Folder)
+		return map[string]int{"n": n}, err
 	case "unread":
 		return e.Unread(q.Account, q.Folders)
 	case "list":
