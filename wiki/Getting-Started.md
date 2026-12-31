@@ -35,6 +35,7 @@ If it says the servers are a guess, check them against your provider's help page
 | C | Write | S | Star |
 | / | Search | X | Pick |
 | U | Back to the list | Shift+U | Mark unread |
+| L | Remind me later | Shift+click | Pick everything between |
 | Ctrl+Enter | Send | ? | Show all keys |
 
 ## Links in email addresses

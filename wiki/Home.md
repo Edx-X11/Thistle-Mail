@@ -14,6 +14,10 @@ All your mail in one place, with no server in between.
 **Every day**
 
 - [Using Thistle Mail](Using-It): reading, sorting and writing
+- [Searching](Searching): what you can type
+- [Contacts](Contacts) and groups
+- [Invitations](Invitations): answer them, or ask people yourself
+- [Moving](Moving) to another device or provider
 - [Settings](Settings)
 - [Sealed messages](Sealed-Messages): lock a message with a password
 - [The Patch](The-Patch): chat with people in Thistle and here

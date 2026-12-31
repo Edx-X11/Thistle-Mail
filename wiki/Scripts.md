@@ -60,6 +60,7 @@ If there's a mistake, the line it's on shows under the code while you type.
 | `m.subject`, `m.preview` | The subject, and the start of the text |
 | `m.text()` | The whole text |
 | `m.newsletter`, `m.list` | Whether it came from a list, and which |
+| `m.groups` | The groups from your contacts that the sender is in |
 | `m.known` | Whether you've written to them, or had mail from them before |
 | `m.attached`, `m.size` | Whether files are attached, and the size in bytes |
 | `m.unread`, `m.starred` | |
@@ -72,6 +73,8 @@ If there's a mistake, the line it's on shows under the code while you type.
 | `m.archive()`, `m.trash()`, `m.junk()` | |
 | `m.read()`, `m.mark_unread()`, `m.star()`, `m.unstar()` | |
 | `m.reply("text")` | Opens a reply for you to send |
+| `m.later(3.days)` | Out of the inbox until then, as with **Remind me later** |
+| `m.remember()` | Puts the sender in your contacts |
 | `m.open()`, `m.notify("text")` | |
 
 ## A message about to go
@@ -116,6 +119,19 @@ mail.on(:new) { |m|
 mail.on(:new) { |m|
     if m.attached and m.size > 5000000 {
         m.move("Big files")
+    }
+}
+```
+
+**Family first, the rest this evening**
+
+```rbis
+// @name Family first
+mail.on(:new) { |m|
+    if m.groups.contains("Family") {
+        m.star()
+    } else if m.newsletter {
+        m.later(8.hr)
     }
 }
 ```

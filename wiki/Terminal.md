@@ -10,7 +10,9 @@ thistle-mail save 3 ~/Downloads  # save its attachments
 echo "See you at eight" | thistle-mail send -s Tonight -a map.pdf euan@example.net
 echo "Aye!" | thistle-mail reply 3
 thistle-mail archive 4 5
-thistle-mail search subway ticket
+thistle-mail search from:morag has:file newer:3m   # every folder but Junk and the bin
+thistle-mail export archive > archive.mbox         # a whole folder in one file
+thistle-mail import old.mbox archive               # and back in
 thistle-mail shell               # all of these at a prompt
 ```
 

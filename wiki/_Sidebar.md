@@ -8,6 +8,10 @@ Start here
 
 Every day
 - [Using Thistle Mail](Using-It)
+- [Searching](Searching)
+- [Contacts](Contacts)
+- [Invitations](Invitations)
+- [Moving](Moving)
 - [Settings](Settings)
 - [Sealed messages](Sealed-Messages)
 - [The Patch](The-Patch)

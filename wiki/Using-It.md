@@ -14,7 +14,9 @@ On a computer there are three parts: mailboxes on the left, messages in the midd
 
 Replies are grouped into one conversation. If you'd rather see each message by itself, turn off **Settings, Group replies together**.
 
-The search box looks through the mailbox you're in, on the server, so it finds old mail that isn't saved on your device. **Unread** hides what you've read.
+The search box asks your provider's server, so it finds old mail that isn't saved on your device. It knows things like `from:morag has:file`. [What you can type](Searching)
+
+**Unread** hides what you've read.
 
 **More** on a message lets you mark it unread, print it or save it as a file. Buttons that your [scripts](Scripts) add are in there too.
 
@@ -28,21 +30,36 @@ The search box looks through the mailbox you're in, on the server, so it finds o
 | "Pictures from the web are off" | Loading a picture can tell the sender when and roughly where you read it | **Show pictures** for this message, or **Always for this sender** |
 | "Hidden trackers removed" | Tiny invisible pictures were there to report back | Nothing, they're gone |
 | "A newsletter or mailing list" | It says so itself | **Unsubscribe**, in one press when they allow it |
+| A card that says **Invitation** | Someone asked you to an event | Answer it there. [More](Invitations) |
 | "An invitation to chat" | Someone asked you into a [Patch](The-Patch) room | **Open the room**, if you know them |
 
 No note doesn't prove that a message is safe. It only means none of these checks found anything.
 
 ## Sorting
 
-Open a message, or pick several with **X**, then archive them, delete them or send them to Junk. **New folder** is at the end of an account's folders. **Undo** shows for a few seconds after each of these.
+Open a message, or pick several with **X**, then archive them, delete them or send them to Junk. **Undo** shows for a few seconds after each of these. Hold **Shift** to pick everything between two of them, or press **All**.
+
+**Remind me later** under **More** takes a message out of the inbox until a time you choose, and then it comes back at the top. Messages that are waiting are under **Later** in the list of mailboxes. Your provider doesn't know about this, so on other devices the message stays in the inbox.
+
+**New folder** is at the end of an account's folders.
 
 **Delete** moves mail to your provider's **Bin**. Deleting it from Bin, Junk or Drafts is for good, and it asks you first.
+
+### On a touch screen
+
+Swipe a message to the right to archive it, or to the left to delete it. Choose something else for each direction under **Settings**.
+
+### Whole folders
+
+The three dots above the list hold what you can do with a whole folder: mark everything as read, save all of it as one file, bring in mail from a file, empty the bin or Junk, and rename or remove folders you made. Removing a folder moves its messages to the bin.
+
+![What a folder's menu offers](https://raw.githubusercontent.com/Edx-X11/Thistle-Mail/main/docs/folder.png)
 
 ## Writing
 
 ![Writing a message](https://raw.githubusercontent.com/Edx-X11/Thistle-Mail/main/docs/compose.png)
 
-- **Addresses** fill themselves in from people you've written with. That list stays on your device.
+- **Addresses** fill themselves in from your [contacts](Contacts), and a group's name puts in everyone. That list stays on your device.
 - **Attach** files with the button, by dropping them on the window, or by pasting them. They can come to 25 MB in all. Your provider may allow less.
 - **Undo** shows for 8 seconds after you press Send. Change that under **Settings, Time to undo**, from none to 30 seconds.
 - **Drafts** are saved in your provider's Drafts folder, so you can finish them somewhere else.
@@ -51,6 +68,7 @@ Under **More** there's:
 
 - **Seal with a password**, which locks the words and files. [How it works](Sealed-Messages)
 - **Invite to a Patch room**, which gives them a button that opens the chat.
+- **Ask people to something**, which adds a date they can say yes or no to. [Invitations](Invitations)
 - **Send later**, at a time you choose. Thistle Mail has to be open then, because no server of ours keeps it for you. If it's closed, the message goes when you next open it.
 - **Save draft**.
 

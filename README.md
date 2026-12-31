@@ -20,7 +20,11 @@ From the maker of the <a href="https://edx-x11.github.io/Thistle/">Thistle</a> b
 - **Moods.** Thistle's own: a look, a picture and a sound, written in RBIScript or made from a form. Each account can have its own.
 - **Rules in RBIScript.** Sort new mail, add your own buttons and keys, or have a message checked before it goes. Seven are ready to use. [Write one](wiki/Scripts.md)
 - **Feeds** beside your mail, by RSS, Atom and JSON Feed.
-- **The everyday things.** Conversations, search on the server, undo send, send later, drafts, signatures, one-click unsubscribing, and keys for everything.
+- **Search that understands you.** `from:morag has:file newer:3m`, in one folder or all of them. [What you can type](wiki/Searching.md)
+- **Invitations.** See when and where in your own time zone, say yes or no, or ask people to something yourself. [How](wiki/Invitations.md)
+- **Contacts and groups**, kept on your device, with vCard in and out.
+- **Yours to take along.** Whole folders in and out as `.mbox`, and your setup in one locked file. [Moving](wiki/Moving.md)
+- **The everyday things.** Conversations, undo send, send later, remind me later, swipes on a phone, drafts, signatures, one-click unsubscribing, and keys for everything.
 - **A terminal version** in the same program, for servers, BSDs and scripts: `thistle-mail list`, `read 3`, `send`. [All the commands](wiki/Terminal.md)
 - **Encrypted on your device.** Mail and passwords are kept under AES-256-GCM, with the key in your system's own keyring.
 
@@ -34,6 +38,8 @@ From the maker of the <a href="https://edx-x11.github.io/Thistle/">Thistle</a> b
 | **Scripts.** Seven ready-made ones, or your own | **The Patch.** The same rooms as in the browser |
 | <img src="docs/moods.png" alt="The Moods page"> | <img src="docs/feeds.png" alt="The Feeds page"> |
 | **Moods**, one for each account | **Feeds** beside your mail |
+| <img src="docs/invitation.png" alt="An invitation above a message"> | <img src="docs/contacts.png" alt="The Contacts page"> |
+| **Invitations** you can answer | **Contacts** and groups, on your device |
 
 ## Start in three steps
 
@@ -102,8 +108,8 @@ flowchart LR
 |---|---|---|---|
 | [Getting started](wiki/Getting-Started.md) | [Using it](wiki/Using-It.md) | [Moods](wiki/Moods.md) | [How it works](wiki/How-It-Works.md) |
 | [Signing in](wiki/Signing-In.md) | [Settings](wiki/Settings.md) | [Scripts](wiki/Scripts.md) | [Privacy](wiki/Privacy.md) |
-| [Providers](wiki/Providers.md) | [Sealed messages](wiki/Sealed-Messages.md) | [Terminal](wiki/Terminal.md) | [Building](wiki/Building.md) |
-| [When something goes wrong](wiki/Troubleshooting.md) | [The Patch](wiki/The-Patch.md), [Feeds](wiki/Feeds.md) | | [Helping out](CONTRIBUTING.md) |
+| [Providers](wiki/Providers.md) | [Searching](wiki/Searching.md), [Contacts](wiki/Contacts.md), [Invitations](wiki/Invitations.md) | [Terminal](wiki/Terminal.md) | [Building](wiki/Building.md) |
+| [Moving](wiki/Moving.md), [when something goes wrong](wiki/Troubleshooting.md) | [Sealed messages](wiki/Sealed-Messages.md), [The Patch](wiki/The-Patch.md), [Feeds](wiki/Feeds.md) | | [Helping out](CONTRIBUTING.md) |
 
 ## Build it
 

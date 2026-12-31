@@ -13,10 +13,13 @@ Everything on the Settings page, and what it's set to at first.
 | **Show pictures from the web** | Off | On, every sender can see when you open their mail |
 | **Take tracking codes off links** | On | Removes the parts of a link that only say who clicked |
 | **Pictures always shown for...** | Nobody | The senders you allowed. **Forget them** starts over |
+| **Swiping a message** | Right archives, left deletes | On touch screens. Each direction can also star, mark read, send to Junk or do nothing |
 | **Time to undo** | 8 seconds | How long a message waits after you press Send |
 | **Tell me about new mail** | On | Notices from your system |
 | **Show who and what it's about** | On | Off, a notice only says there's new mail |
+| **Your setup** | | Takes your settings, contacts, scripts and more to another device in one locked file. [Moving](Moving) |
 | **Clear saved messages** | | Removes the mail saved on this device. It stays with your provider |
+| **Look for a new version once a week** | Off | Asks GitHub. **Look now** asks once |
 
 **On this device** also says where the key to your mail is kept. [What that means](Privacy)
 
@@ -28,4 +31,4 @@ Everything on the Settings page, and what it's set to at first.
 | macOS | `~/Library/Application Support/Thistle Mail` |
 | Linux and the BSDs | `~/.config/Thistle Mail` |
 
-`thistle-mail --folder X` uses another one, and so does the variable `THISTLE_MAIL_FOLDER`. Copying the folder to another computer doesn't bring your mail along, because the key stays in the first one's keyring. Add your accounts there again instead: your mail comes back from your providers.
+`thistle-mail --folder X` uses another one, and so does the variable `THISTLE_MAIL_FOLDER`. Copying the folder to another computer doesn't bring your mail along, because the key stays in the first one's keyring. Use **Your setup** for that. [Moving](Moving)

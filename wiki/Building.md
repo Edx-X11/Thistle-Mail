@@ -27,6 +27,8 @@ GO=go1.20.14 sh packaging/legacy.sh
 
 ```sh
 go test ./...
+node tests/invites.mjs             # invitations the way other programs write them
+python3 tests/hard.py              # 20,000 messages, and mail that misbehaves
 node tests/scripts.mjs             # the ready-made scripts, and the ones in the guide
 python3 tests/ui.py shots          # the whole app in a browser (needs Playwright)
 go run ./tests/fakemail            # a pretend provider to try things on
