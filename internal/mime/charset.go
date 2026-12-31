@@ -56,5 +56,21 @@ func Decode(charset string, b []byte) (text string, ok bool) {
 		}
 		return string(utf16.Decode(u)), true
 	}
+	name := strings.ToLower(strings.Trim(charset, `"' `))
+	if a := alias[name]; a != "" {
+		name = a
+	}
+	if t, ok := tables[name]; ok {
+		up := []rune(t)
+		var o strings.Builder
+		for _, c := range b {
+			if c < 0x80 {
+				o.WriteByte(c)
+			} else {
+				o.WriteRune(up[c-0x80])
+			}
+		}
+		return o.String(), true
+	}
 	return "", false
 }

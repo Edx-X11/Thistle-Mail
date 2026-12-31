@@ -82,7 +82,7 @@ with sync_playwright() as pw:
     p.click('dialog >> text=Send anyway'); p.wait_for_selector('.toast:has-text("Sending")'); p.click('.toast >> text=Undo'); p.wait_for_selector('#compose'); check('attached one' in p.inner_text('#editor') and not tell('sent', True), 'undo brings it back unsent')
     with p.expect_file_chooser() as fc: p.click('#compose button:text-is("Attach")')
     fc.value.set_files({'name': 'dog.txt', 'mimeType': 'text/plain', 'buffer': b'woof'}); p.wait_for_selector('#compose .files .f'); p.click('#send'); p.wait_for_selector('.toast:has-text("Sent:")', timeout=20000)
-    out = tell('sent', True); raw = base64.b64decode(out[0]['Raw']).decode(); check(len(out) == 1 and out[0]['To'] == ['mum@example.org'] and 'In-Reply-To: <9@demo>' in raw and 'dog.txt' in raw and '> Love, Mum' in raw, 'it goes once, with its file and thread')
+    out = tell('sent', True); raw = base64.b64decode(out[0]['Raw']).decode(); check(len(out) == 1 and out[0]['To'] == ['mum@example.org'] and 'In-Reply-To: <10@demo>' in raw and 'dog.txt' in raw and '> Love, Mum' in raw, 'it goes once, with its file and thread')
 
     # sealed
     p.keyboard.press('c'); p.wait_for_selector('#compose'); p.fill('#c-to', 'me@example.com'); p.fill('#c-subject', 'Secret'); p.locator('#editor').press_sequentially('The key is under the gnome'); p.click('#compose footer >> text=More'); p.click('text=Seal with a password'); p.fill('#sealpw', 'correct horse battery'); p.click('text=Seal it'); p.click('#send'); p.wait_for_selector('.toast:has-text("Sent: Secret")', timeout=20000)
@@ -94,22 +94,31 @@ with sync_playwright() as pw:
     for _ in range(40):
         p.wait_for_timeout(200)
         if tell('look Newsletters', True): break
-    check(len(tell('look Newsletters', True) or []) == 1, 'an RBIScript rule files a newsletter by itself'); check(len(tell('look INBOX', True)) == 9, 'and leaves older mail alone')
+    check(len(tell('look Newsletters', True) or []) == 1, 'an RBIScript rule files a newsletter by itself'); check(len(tell('look INBOX', True)) == 10, 'and leaves older mail alone')
 
     # archive, undo, delete, star, search
     row = rows.filter(has_text='Long time no see'); row.click(); p.wait_for_selector('.body .text'); p.keyboard.press('e'); p.click('.toast:has-text("Archived") >> text=Undo'); p.wait_for_timeout(300); check(row.count() == 1 and len(tell('look Archive', True) or []) == 0, 'undoing an archive')
     row.click(); p.wait_for_selector('.body .text'); p.keyboard.press('e'); p.wait_for_timeout(5500); check(len(tell('look Archive', True)) == 1 and row.count() == 0, 'archiving'); 
-    p.fill('#q', 'shortbread'); p.press('#q', 'Enter'); until(lambda: rows.count() == 1); check('Euan' in rows.inner_text(), 'searching on the server'); p.fill('#q', 'count me'); p.press('#q', 'Enter'); p.wait_for_selector('h2:has-text("Nothing found")'); p.click('text=Look in every folder'); check(until(lambda: rows.count() == 1) and 'Sent' in rows.inner_text(), 'and in every folder'); p.fill('#q', 'has:file'); p.press('#q', 'Enter'); check(until(lambda: rows.count() == 1) and 'Poster' in rows.inner_text(), 'by what a message has'); p.click('#tips'); shot('tips'); p.click('dialog >> text=is:unread >> nth=0'); check(p.input_value('#q') == 'has:file is:unread', 'the tips fill it in'); p.fill('#q', ''); p.press('#q', 'Enter'); p.wait_for_selector('.row >> nth=4')
+    p.fill('#q', 'shortbread'); p.press('#q', 'Enter'); until(lambda: rows.count() == 1); check('Euan' in rows.inner_text(), 'searching on the server'); p.fill('#q', '"count me in"'); p.press('#q', 'Enter'); p.wait_for_selector('h2:has-text("Nothing found")'); p.click('text=Look in every folder'); check(until(lambda: rows.count() == 1) and 'Sent' in rows.inner_text(), 'and in every folder'); p.fill('#q', 'has:file'); p.press('#q', 'Enter'); check(until(lambda: rows.count() == 1) and 'Poster' in rows.inner_text(), 'by what a message has'); p.click('#tips'); shot('tips'); p.click('dialog >> text=is:unread >> nth=0'); check(p.input_value('#q') == 'has:file is:unread', 'the tips fill it in'); p.fill('#q', ''); p.press('#q', 'Enter'); p.wait_for_selector('.row >> nth=4')
     p.keyboard.press('Escape'); p.click('#boxes >> text=Sent'); p.wait_for_selector('.row:has-text("To mum")'); check(rows.count() == 3, 'sent mail is filed')
 
     # drafts
     p.keyboard.press('c'); p.wait_for_selector('#compose'); p.fill('#c-to', 'euan@example.net'); p.fill('#c-subject', 'Half an idea'); p.keyboard.press('Escape'); p.click('text=Keep draft'); p.wait_for_selector('.toast:has-text("Drafts")'); p.click('#boxes >> text=Drafts'); p.click('.row:has-text("Half an idea")'); p.wait_for_selector('#compose'); check('euan@example.net' in p.input_value('#c-to'), 'drafts come back'); p.click('#compose >> [aria-label=Close]')
 
+    # calendar invitations
+    p.click('#boxes button >> nth=0'); p.wait_for_selector('.row:has-text("Band practice")'); rows.filter(has_text='Band practice').click(); p.wait_for_selector('.invite'); t = p.inner_text('.invite'); check('The Old Fruitmarket, Glasgow' in t and 'Every week, 6 times' in t and '3 people, 2 coming' in t and 'Are you free' in p.inner_text('.body'), 'an invitation shows what, when and where'); shot('invitation')
+    p.click('.invite summary'); p.fill('.invite details input', 'Might be late'); p.click('.invite button:text-is("Yes")'); p.wait_for_selector('.invite >> text=You said yes'); until(lambda: any('Accepted' in base64.b64decode(x['Raw']).decode() for x in tell('sent', True))); raw = [r for r in (base64.b64decode(x['Raw']).decode() for x in tell('sent', True)) if 'Accepted' in r][-1]
+    check('text/calendar; method=REPLY' in raw and 'PARTSTAT=3DACCEPTED' in raw and 'mailto:me@example.com' in raw.replace('=\r\n', '') and 'practice@example.com' in raw, 'and the answer is one other programs understand')
+    with p.expect_download() as dl: p.click('.invite >> text=Save for your calendar')
+    check(dl.value.suggested_filename .endswith('.ics'), 'it saves for a calendar')
+    p.click('#write'); p.fill('#c-to', 'euan@example.net'); p.fill('#c-subject', 'Tea'); p.click('#compose >> text=More'); p.click('text=Ask people to something'); d = p.locator('dialog').last; d.get_by_label('Where').fill('Kelvingrove'); shot('ask'); d.locator('text=Add it').click(); p.wait_for_selector('#compose .note:has-text("Kelvingrove")'); p.click('#send'); p.wait_for_selector('.toast:has-text("Sent: Tea")', timeout=20000)
+    raw = base64.b64decode(tell('sent', True)[-1]['Raw']).decode(); check('method=REQUEST' in raw and 'LOCATION:Kelvingrove' in raw and 'Kelvingrove' in raw.split('text/calendar')[0], 'and you can ask people to something')
+
     # contacts
     p.click('#places >> text=Contacts'); p.wait_for_selector('h1:has-text("Contacts")'); check(p.locator('.item').count() >= 1, 'people you wrote to are in Contacts')
     open(tmp + '/a.vcf', 'wb').write('BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Isla Åström\\, Dr\r\nEMAIL;TYPE=HOME:Isla@Example.com\r\nitem1.EMAIL:isla@work.example\r\nTEL;TYPE=CELL:+44 20 7946 0000\r\nCATEGORIES:Band,myContacts\r\nNOTE:Plays the fid\r\n dle\\nand sings\r\nEND:VCARD\r\nBEGIN:VCARD\r\nVERSION:2.1\r\nN;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:M=C3=BCller;J=C3=BC=\r\nrgen\r\nEMAIL;INTERNET:jm@example.de\r\nEND:VCARD\r\nBEGIN:VCARD\r\nFN:<img src=x onerror=hacked=1>\r\nEMAIL:x@example.com\r\nEND:VCARD\r\n'.encode())
     with p.expect_file_chooser() as fc: p.click('text=Bring in a vCard file')
-    fc.value.set_files(tmp + '/a.vcf'); p.wait_for_selector('.toast:has-text("Added 4 people")'); t = p.inner_text('#page'); check('Isla Åström, Dr' in t and 'isla@example.com' in t and 'Plays the fiddle' in t and 'Jürgen Müller' in t and p.evaluate('window.hacked') is None, 'a vCard file comes in')
+    fc.value.set_files(tmp + '/a.vcf'); p.wait_for_selector('.toast:has-text("Added 3 people")'); t = p.inner_text('#page'); check('Isla Åström, Dr' in t and 'isla@example.com' in t and 'Plays the fiddle' in t and 'Jürgen Müller' in t and p.evaluate('window.hacked') is None, 'a vCard file comes in')
     with p.expect_download() as dl: p.click('text=Save as vCard')
     v = open(dl.value.path(), encoding='utf-8', newline='').read(); check('FN:Isla Åström\\, Dr' in v and 'CATEGORIES:Band' in v and all(len(l.encode()) <= 75 for l in v.split('\r\n')) and p.evaluate('t => Contacts.read(t).length', v) >= 5, 'and goes out again')
     p.click('text=New group'); d = p.locator('dialog'); d.get_by_label('Name').fill('Family'); d.get_by_label('Addresses').fill('Mum <mum@example.org>\nIsla <isla@example.com>'); d.locator('text=Save').click(); p.wait_for_selector('.item:has-text("Family")')

@@ -33,6 +33,8 @@ type Draft struct {
 	References []string  `json:"references"`
 	Patch      string    `json:"patch"`
 	ID         string    `json:"id"`
+	Calendar   string    `json:"calendar,omitempty"` // an invitation, or the answer to one
+	Method     string    `json:"method,omitempty"`
 }
 
 func random() string { b := make([]byte, 16); rand.Read(b); return hex.EncodeToString(b) }
@@ -95,6 +97,9 @@ func (d *Draft) Write(keepBcc bool) ([]byte, error) {
 			return nil, err
 		}
 	}
+	if d.Calendar != "" && d.Method != "REQUEST" && d.Method != "REPLY" && d.Method != "CANCEL" {
+		return nil, errors.New("that isn't a kind of invitation")
+	}
 	if d.ID == "" {
 		d.ID = "<" + random() + "@" + d.From.Email[strings.LastIndexByte(d.From.Email, '@')+1:] + ">"
 	}
@@ -133,7 +138,7 @@ func (d *Draft) Write(keepBcc bool) ([]byte, error) {
 	body := func(b *bytes.Buffer) {
 		text := func(b *bytes.Buffer) { leaf(b, "text/plain", d.Text) }
 		html := func(b *bytes.Buffer) { leaf(b, "text/html", d.HTML) }
-		if d.HTML == "" {
+		if d.HTML == "" && d.Calendar == "" {
 			text(b)
 			return
 		}
@@ -141,7 +146,14 @@ func (d *Draft) Write(keepBcc bool) ([]byte, error) {
 		if len(inline) > 0 {
 			rich = func(b *bytes.Buffer) { multi(b, "related", append([]func(*bytes.Buffer){html}, attach(inline)...)) }
 		}
-		multi(b, "alternative", []func(*bytes.Buffer){text, rich})
+		kinds := []func(*bytes.Buffer){text}
+		if d.HTML != "" {
+			kinds = append(kinds, rich)
+		}
+		if d.Calendar != "" { // last, as the richest, which is where other programs look for it
+			kinds = append(kinds, func(b *bytes.Buffer) { leaf(b, "text/calendar; method="+d.Method, d.Calendar) })
+		}
+		multi(b, "alternative", kinds)
 	}
 	if len(files) > 0 {
 		multi(&b, "mixed", append([]func(*bytes.Buffer){body}, attach(files)...))

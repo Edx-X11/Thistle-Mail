@@ -73,5 +73,6 @@ const Clean = (() => {
   }
   /** What a message says, as plain text, for quoting and for scripts. */
   const plain = m => m.text?.trim() ? m.text : m.html ? Feeds.plain(m.html) : '';
-  return { html, frame, text, plain };
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  return { html, frame, text, plain, esc };
 })();

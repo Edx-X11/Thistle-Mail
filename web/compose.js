@@ -20,7 +20,7 @@ const Compose = (() => {
   function open(o = {}) {
     const mine = App.accounts().filter(a => a.sign !== 'web'); if (!mine.length) { Setup.add(); return; }
     if (d?.open) { if (dirty && !o.force) { toast('Finish or close the message you have open first.'); return; } d.close(); }
-    S = { files: [], inReplyTo: '', references: [], reply: null, old: null, patch: '', seal: null, at: null, ...o }; dirty = false;
+    S = { files: [], inReplyTo: '', references: [], reply: null, old: null, patch: '', seal: null, meet: null, at: null, ...o }; dirty = false;
     el = {}; const from = h('select', { id: 'c-from', 'aria-label': 'From' }, mine.map(a => h('option', { value: a.id }, a.name ? `${a.name} <${a.email}>` : a.email))); from.value = o.account && mine.some(a => a.id === o.account) ? o.account : App.here() || mine[0].id; if (!from.value) from.value = mine[0].id; el.from = from;
     const editor = h('div', { id: 'editor', contenteditable: 'true', role: 'textbox', 'aria-multiline': 'true', 'aria-label': 'Message' }); el.editor = editor;
     const sign = () => App.account(from.value)?.signature || '', put = () => { if (o.text) editor.append(...paragraphs(o.text)); if (!o.asis) { const s = sign(); if (s || o.quote) editor.append(h('div', {}, h('br'))); if (s) editor.append(h('div', { class: 'sig' }, h('div', {}, '-- '), paragraphs(s))); if (o.quote) { editor.append(h('div', {}, h('br')), h('div', {}, o.quoteHead), h('blockquote', {}, paragraphs(o.quote.trimEnd()))); } } }; put();
@@ -40,7 +40,7 @@ const Compose = (() => {
   function draw() {
     el.files.replaceChildren(...S.files.map(f => h('div', { class: 'f' }, h('span', {}, f.name), h('small', {}, bytes(f.size)), h('button', { class: 'plain', 'aria-label': 'Remove ' + f.name, onclick: () => { S.files = S.files.filter(x => x !== f); draw(); } }, icon('close'))))); el.files.hidden = !S.files.length;
     const note = (t, off) => h('div', { class: 'note' }, h('span', {}, t), h('button', { onclick: () => { off(); draw(); } }, 'Undo'));
-    el.notes.replaceChildren(...[S.seal && note('Sealed with a password. The subject still travels in the open.', () => { S.seal = null; }), S.patch && note(`Invites them to ${S.patch} in Patch chat.`, () => { S.patch = ''; }), S.at && note(`Goes at ${whenFull(S.at)}, if Thistle Mail is open then.`, () => { S.at = null; })].filter(Boolean));
+    el.notes.replaceChildren(...[S.seal && note('Sealed with a password. The subject still travels in the open.', () => { S.seal = null; }), S.patch && note(`Invites them to ${S.patch} in Patch chat.`, () => { S.patch = ''; }), S.meet && note(`Asks them to come: ${Invite.sum(S.meet)}`, () => { S.meet = null; }), S.at && note(`Goes at ${whenFull(S.at)}, if Thistle Mail is open then.`, () => { S.at = null; })].filter(Boolean));
   }
   async function attach(fs) { for (const f of fs) { if (f.size + S.files.reduce((n, x) => n + x.size, 0) > 25 * 1024 * 1024) { toast(`${f.name} is too big: attachments can come to 25 MB in all.`); continue; } S.files.push({ name: f.name, type: f.type || 'application/octet-stream', size: f.size, data: b64(new Uint8Array(await f.arrayBuffer())) }); dirty = true; } draw(); }
 
@@ -58,6 +58,7 @@ const Compose = (() => {
     const stops = await Scripts.onSend(m); if (stops.length && !await ask('Send it anyway?', stops.join('\n'), 'Send anyway')) return;
     if (!m.subject && !await ask('No subject', 'This message has no subject.', 'Send anyway')) return;
     if (S.seal) { const box = await Seal.lock(S.seal, { text: m.text, files: m.files }); m.text = Seal.COVER; m.html = ''; m.files = [{ name: Seal.NAME, type: 'application/octet-stream', data: b64(new TextEncoder().encode(box)) }]; }
+    if (S.meet) { const a = App.account(el.from.value); m.calendar = Invite.request(S.meet, m, a); m.method = 'REQUEST'; m.text = `${m.subject}\n${Invite.sum(S.meet)}\n\n${m.text}`; if (m.html) m.html = `<p><b>${Clean.esc(m.subject)}</b><br>${Clean.esc(Invite.sum(S.meet))}</p>` + m.html; }
     delete m.stop; delete m.changed; const wait = App.settings.undo ?? 8, at = S.at || new Date(Date.now() + wait * 1000), id = (await api('send', { outgoing: { account: el.from.value, draft: m, at: new Date(at).toISOString(), reply: S.reply, old: S.old } })).id;
     Contacts.meet([...m.to, ...m.cc], 5); const again = { ...S, to: el.to.value, cc: el.cc.value, bcc: el.bcc.value, subject: el.subject.value, account: el.from.value, saved: [...el.editor.childNodes], force: true, asis: true }; dirty = false; d.close();
     if (S.at) { toast(`It goes at ${whenFull(S.at)}. Until then it's in the Outbox.`); return; }
@@ -68,9 +69,10 @@ const Compose = (() => {
     if (!dirty) { d.close(); return; } const q = dialog('Keep this draft?', h('p', {}, S.seal ? 'Drafts are saved with your provider without the seal.' : 'It goes in your Drafts folder.'), h('div', { class: 'acts' }, h('button', { class: 'main', onclick: busy(async () => { await keepDraft(); q.close(); d.close(); toast('Saved in Drafts.'); }) }, 'Keep draft'), h('button', { class: 'risk', onclick: () => { q.close(); dirty = false; d.close(); } }, 'Throw away'), h('button', { onclick: () => q.close() }, 'Go on writing')));
   }
   function more() {
-    const q = dialog('More', h('div', { class: 'acts' }, h('button', { onclick: () => { q.close(); seal(); } }, 'Seal with a password'), h('button', { onclick: () => { q.close(); invite(); } }, 'Invite to a Patch room'), h('button', { onclick: () => { q.close(); later(); } }, 'Send later'), h('button', { onclick: busy(async () => { await keepDraft(); q.close(); toast('Saved in Drafts.'); }) }, 'Save draft')));
+    const q = dialog('More', h('div', { class: 'acts' }, h('button', { onclick: () => { q.close(); seal(); } }, 'Seal with a password'), h('button', { onclick: () => { q.close(); invite(); } }, 'Invite to a Patch room'), h('button', { onclick: () => { q.close(); if (S.seal) return toast('A sealed message can\'t carry an invitation: the date would travel in the open.'); Invite.make(x => { S.meet = x; dirty = true; draw(); }, S.meet); } }, 'Ask people to something'), h('button', { onclick: () => { q.close(); later(); } }, 'Send later'), h('button', { onclick: busy(async () => { await keepDraft(); q.close(); toast('Saved in Drafts.'); }) }, 'Save draft')));
   }
   function seal() {
+    if (S.meet) { toast('An invitation can\'t be sealed: the date would travel in the open.'); return; }
     if (!Seal.ready) { toast("This window can't seal messages."); return; } const p = h('input', { type: 'text', autocomplete: 'off', spellcheck: 'false', id: 'sealpw' }), e = h('p', { class: 'err', role: 'alert' }), q = dialog('Seal with a password', h('p', {}, 'The words and files are locked before they leave this device. The other person opens them in Thistle Mail with the same password.'), h('label', {}, 'Password', p, h('small', {}, "Tell them another way, like a call or Patch chat. Without it nobody can open the message, you included.")), e, h('div', { class: 'acts' }, h('button', { class: 'main', onclick: () => { if (p.value.length < 10) { e.textContent = 'Use at least 10 characters. A few random words work well.'; return; } S.seal = p.value; dirty = true; q.close(); draw(); } }, 'Seal it')));
   }
   function invite() {
