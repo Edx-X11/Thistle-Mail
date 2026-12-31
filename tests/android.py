@@ -14,8 +14,15 @@ def nodes():
 words = lambda n: ' '.join(filter(None, (n.get('text'), n.get('content-desc'), n.get('hint'))))
 def find(w, n=12, cls=''):
     for _ in range(n):
-        for x in nodes():
+        all = nodes()
+        for x in all:
             if re.search(w, words(x)) and cls in x['class']: return x
+        if cls: # Android 14 doesn't say what a box is called, so take the one under its label
+            side = lambda x: [int(v) for v in re.findall(r'\d+', x['bounds'])]; said = re.sub(r'(ing) (server|port)$', r'\1 mail', w)
+            for l in all:
+                if re.search(said, words(l)) and cls not in l['class']:
+                    under = sorted((x for x in all if cls in x['class'] and side(x)[1] >= side(l)[1] and side(x)[3] > side(x)[1]), key=lambda x: (side(x)[1] // 20, side(x)[0])); n2 = w.endswith('port')
+                    if len(under) > n2: return under[n2]
         time.sleep(1)
 def tap(w, **k):
     x = find(w, **k)
