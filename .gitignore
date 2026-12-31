@@ -1,0 +1,13 @@
+/dist/
+/build/
+/shots/
+*.apk
+*.ipa
+android/.gradle/
+android/app/build/
+android/app/src/main/jniLibs/
+apple/*.xcodeproj/
+apple/lib/
+windows/packages/
+node_modules/
+apple/ios/Info.plist
