@@ -52,7 +52,7 @@ func TestRealServer(t *testing.T) {
 					return
 				}
 			case <-end:
-				t.Fatalf("no %q in time", kind)
+				t.Fatalf("no %q in time: %+v", kind, e.States())
 			}
 		}
 	}

@@ -18,7 +18,7 @@ virgin     |Virgin Media Mail   |virginmedia.com,virgin.net,ntlworld.com,blueyon
 orange     |Orange Mail         |orange.fr,wanadoo.fr |imap.orange.fr |smtp.orange.fr:465 |password |https://messagerie.orange.fr/ |Turn on access for mail apps in Orange's webmail settings first.
 laposte    |Laposte.net         |laposte.net |imap.laposte.net |smtp.laposte.net:465 |password |https://www.laposte.net/ |-
 libero     |Libero Mail         |libero.it,iol.it,inwind.it,blu.it,giallo.it |imapmail.libero.it |smtp.libero.it:465 |app |https://mail.libero.it/ |Libero wants a password made for apps, in its security settings.
-tiscali    |Tiscali Mail        |tiscali.it |imap.tiscali.it |smtp.tiscali.it:465 |password |https://mail.tiscali.it/ |-
+tiscali    |Tiscali Mail        |tiscali.it |imap.tiscali.it |smtp.tiscali.it:587 |password |https://mail.tiscali.it/ |-
 bluewin    |Bluewin (Swisscom)  |bluewin.ch,bluemail.ch |imaps.bluewin.ch |smtpauths.bluewin.ch:465 |password |https://www.bluewin.ch/ |-
 telstra    |Telstra and BigPond |bigpond.com,bigpond.net.au,telstra.com |imap.telstra.com |smtp.telstra.com:465 |password |https://www.telstra.com.au/webmail |-
 seznam     |Seznam Email        |seznam.cz,email.cz,post.cz,spoluzaci.cz |imap.seznam.cz |smtp.seznam.cz:465 |password |https://email.seznam.cz/ |Turn on IMAP in Seznam's settings first. With two-step sign-in, use an app password.
@@ -33,7 +33,7 @@ kakao      |Kakao Mail          |kakao.com |imap.kakao.com |smtp.kakao.com:465 |
 qq         |QQ Mail             |qq.com,foxmail.com,vip.qq.com |imap.qq.com |smtp.qq.com:465 |app |https://mail.qq.com/ |Turn on IMAP in QQ Mail's settings. It gives you an authorisation code to use as the password.
 netease163 |NetEase 163         |163.com |imap.163.com |smtp.163.com:465 |app |https://mail.163.com/ |Turn on IMAP in the settings. It gives you an authorisation code to use as the password.
 netease126 |NetEase 126         |126.com |imap.126.com |smtp.126.com:465 |app |https://mail.126.com/ |Turn on IMAP in the settings. It gives you an authorisation code to use as the password.
-sina       |Sina Mail           |sina.com,sina.cn |imap.sina.com |smtp.sina.com:465 |app |https://mail.sina.com.cn/ |Turn on IMAP in the settings. It gives you an authorisation code to use as the password.
+sina       |Sina Mail           |sina.com,sina.cn |- |- |web |https://mail.sina.com.cn/ |-
 startmail  |StartMail           |startmail.com |imap.startmail.com |smtp.startmail.com:465 |app |https://app.startmail.com/ |StartMail wants a password made for each app, under its IMAP settings.
 mailboxorg |mailbox.org         |mailbox.org |imap.mailbox.org |smtp.mailbox.org:465 |password |https://mailbox.org/ |With two-factor sign-in, use an app password.
 posteo     |Posteo              |posteo.de,posteo.net,posteo.eu,posteo.at,posteo.ch,posteo.org |posteo.de |posteo.de:465 |password |https://posteo.de/ |-
@@ -44,10 +44,10 @@ disroot    |Disroot             |disroot.org |disroot.org |disroot.org:465 |pass
 infomaniak |Infomaniak Mail     |ikmail.com,ik.me,etik.com |mail.infomaniak.com |mail.infomaniak.com:465 |app |https://mail.infomaniak.com/ |Infomaniak wants a password made for this device, in its Mail settings.
 soverin    |Soverin             |soverin.net,soverin.com |imap.soverin.net |smtp.soverin.net:465 |password |https://soverin.com/ |-
 riseup     |Riseup              |riseup.net |mail.riseup.net |mail.riseup.net:465 |password |https://mail.riseup.net/ |Your user name is the part before the @.
-autistici  |Autistici/Inventati |autistici.org,inventati.org |mail.autistici.org |smtp.autistici.org:465 |password |https://www.autistici.org/ |With two-factor sign-in, use an app password.
+autistici  |Autistici/Inventati |autistici.org,inventati.org |- |- |web |https://www.autistici.org/ |-
 systemli   |Systemli            |systemli.org |mail.systemli.org |mail.systemli.org:465 |password |https://www.systemli.org/ |-
 neomailbox |Neomailbox          |neomailbox.net,neomailbox.com,neomailbox.ch |imap.neomailbox.net |smtp.neomailbox.net:465 |password |https://www.neomailbox.com/ |-
-vfemail    |VFEmail             |vfemail.net |mail.vfemail.net |mail.vfemail.net:465 |password |https://www.vfemail.net/ |-
+vfemail    |VFEmail             |vfemail.net |- |- |web |https://www.vfemail.net/ |-
 rackspace  |Rackspace Email     |- |secure.emailsrvr.com |secure.emailsrvr.com:465 |password |https://apps.rackspace.com/ |-
 titan      |Titan Email         |- |imap.titan.email |smtp.titan.email:465 |password |https://app.titan.email/ |Turn on access for other apps in Titan's settings first.
 godaddy    |GoDaddy Workspace   |- |imap.secureserver.net |smtpout.secureserver.net:465 |password |https://email.godaddy.com/ |If your GoDaddy mail runs on Microsoft 365, pick Outlook instead.

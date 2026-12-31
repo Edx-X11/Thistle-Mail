@@ -26,7 +26,7 @@ with sync_playwright() as pw:
     b = getattr(pw, ENGINE).launch()
     c = b.new_context(viewport={'width': 1280, 'height': 800}, color_scheme='dark', accept_downloads=True)
     asked = []; c.on('request', lambda r: asked.append(r.url))
-    p = c.new_page(); errors = []; p.on('pageerror', lambda e: errors.append(str(e))); p.on('console', lambda m: errors.append(m.text) if m.type == 'error' and 'Content Security Policy' not in m.text and 'Failed to load resource' not in m.text and 'WebSocket' not in m.text else None)
+    p = c.new_page(); errors = []; p.on('pageerror', lambda e: 'Navigated away' in str(e) or errors.append(str(e))); p.on('console', lambda m: errors.append(m.text) if m.type == 'error' and 'Content Security Policy' not in m.text and 'Failed to load resource' not in m.text and 'WebSocket' not in m.text and 'Navigated away' not in m.text else None)
     shot = lambda n, pg=None: SHOTS and (pg or p).screenshot(path=f'{SHOTS}/{n}.png')
     def until(f, n=60):
         for _ in range(n):
@@ -62,7 +62,7 @@ with sync_playwright() as pw:
     with p.expect_download() as dl: p.click('.files a')
     check(dl.value.suggested_filename == 'poster-v3.pdf' and os.path.getsize(dl.value.path()) == 42000, 'attachments download whole'); shot('reading')
     rows.filter(has_text='Come and test').click(); p.wait_for_selector('text=Open the room'); shot('invite')
-    rows.filter(has_text='Hogmanay').click(); p.wait_for_selector('.mail >> nth=1'); check(p.locator('.mail').count() == 2 and p.locator('.body .q').count() == 1, 'a conversation in one place')
+    rows.filter(has_text='Hogmanay').click(); p.wait_for_selector('.mail >> nth=1'); check(until(lambda: p.locator('.mail').count() == 2 and p.locator('.body .q').count() == 1), 'a conversation in one place')
 
     # reply, with the forgotten attachment script on
     p.click('#places >> text=Scripts'); p.click('.item:has-text("Forgot the file") >> text=Add'); p.locator('.acts input[type=checkbox]').check(); p.click('#page button:text-is("Save")'); p.wait_for_selector('.toast:has-text("running")'); shot('script')

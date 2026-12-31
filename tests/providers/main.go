@@ -120,6 +120,10 @@ func main() {
 					l += "\n     Thunderbird's list has " + x
 				}
 			}
+			if p.ID == "spectrum" { // turns GitHub's machines away, but Thunderbird's list agrees with ours
+				l = strings.ReplaceAll(l, "\n     in", "\n     (in)")
+				l = strings.ReplaceAll(l, "\n     out", "\n     (out)")
+			}
 			bad[i] = strings.Contains(l, "\n     in") || strings.Contains(l, "\n     out")
 			lines[i] = map[bool]string{false: "ok   ", true: "FAIL "}[bad[i]] + p.ID + l
 		}(i, p)

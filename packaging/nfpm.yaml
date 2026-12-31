@@ -14,7 +14,7 @@ vendor: RBIndustries
 homepage: https://github.com/Edx-X11/Thistle-Mail
 license: MPL-2.0
 contents:
-  - { src: "${BIN}", dst: /usr/bin/thistle-mail, file_info: { mode: 0755 } }
+  - { src: "${BIN}", dst: /usr/bin/thistle-mail, expand: true, file_info: { mode: 0755 } }
   - { src: packaging/thistle-mail.desktop, dst: /usr/share/applications/thistle-mail.desktop }
   - { src: packaging/xyz.etworks.thistle.mail.metainfo.xml, dst: /usr/share/metainfo/xyz.etworks.thistle.mail.metainfo.xml }
   - { src: build/man/thistle-mail.1.gz, dst: /usr/share/man/man1/thistle-mail.1.gz }

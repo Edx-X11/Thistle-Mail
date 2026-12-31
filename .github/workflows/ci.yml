@@ -46,6 +46,7 @@ jobs:
         run: go test -v -run Real ./internal/engine
         env: { REAL_IMAP: '127.0.0.1:3993', REAL_SMTP: '127.0.0.1:3465', REAL_USER: me@example.com, REAL_PASS: secret }
       - name: Dovecot and Postfix
+        if: always()
         run: sudo sh tests/server.sh && go test -v -run Real ./internal/engine
         env: { REAL_IMAP: '127.0.0.1:993', REAL_SMTP: '127.0.0.1:465', REAL_USER: tester@localhost.localdomain, REAL_PASS: secret }
       - if: failure()
