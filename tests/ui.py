@@ -9,7 +9,7 @@ if SHOTS: os.makedirs(SHOTS, exist_ok=True)
 tmp = tempfile.mkdtemp()
 subprocess.check_call(['go', 'build', '-o', tmp + '/', './cmd/thistle-mail', './tests/fakemail'], cwd=ROOT)
 P = dict(stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
-fake = subprocess.Popen([tmp + '/fakemail'], **P); ports = json.loads(fake.stdout.readline())
+fake = subprocess.Popen([tmp + '/fakemail'], cwd=ROOT, **P); ports = json.loads(fake.stdout.readline())
 def tell(line, answer=False):
     fake.stdin.write(line + '\n'); fake.stdin.flush()
     return json.loads(fake.stdout.readline()) if answer else None
@@ -27,7 +27,8 @@ with sync_playwright() as pw:
     c = b.new_context(viewport={'width': 1280, 'height': 800}, color_scheme='dark', accept_downloads=True)
     asked = []; c.on('request', lambda r: asked.append(r.url))
     p = c.new_page(); errors = []; p.on('pageerror', lambda e: 'Navigated away' in str(e) or errors.append(str(e))); p.on('console', lambda m: errors.append(m.text) if m.type == 'error' and 'Content Security Policy' not in m.text and 'Failed to load resource' not in m.text and 'WebSocket' not in m.text and 'Navigated away' not in m.text else None)
-    shot = lambda n, pg=None: SHOTS and (pg or p).screenshot(path=f'{SHOTS}/{n}.png')
+    def shot(n, pg=None): # without the notices, which would sit on top of what the picture is for
+        if SHOTS: g = pg or p; g.mouse.move(0, 0); v = "document.getElementById('toasts').style.visibility = "; g.evaluate(v + "'hidden'"); g.screenshot(path=f'{SHOTS}/{n}.png'); g.evaluate(v + "''")
     def until(f, n=60):
         for _ in range(n):
             if f(): return True

@@ -18,7 +18,7 @@ From the maker of the <a href="https://edx-x11.github.io/Thistle/">Thistle</a> b
 - **Sealed messages.** Lock a message and its files with a password you share another way. [How, and what it doesn't hide](wiki/Sealed-Messages.md)
 - **The Patch.** Thistle's peer-to-peer, IRC-style chat, in the same rooms as people in the browser. Invite someone by email.
 - **Moods.** Thistle's own: a look, a picture and a sound, written in RBIScript or made from a form. Each account can have its own.
-- **Rules in RBIScript.** Sort new mail, add your own buttons and keys, or have a message checked before it goes. Eight are ready to use. [Write one](wiki/Scripts.md)
+- **Rules in RBIScript.** Sort new mail, add your own buttons and keys, or have a message checked before it goes. Seven are ready to use. [Write one](wiki/Scripts.md)
 - **Feeds** beside your mail, by RSS, Atom and JSON Feed.
 - **The everyday things.** Conversations, search on the server, undo send, send later, drafts, signatures, one-click unsubscribing, and keys for everything.
 - **A terminal version** in the same program, for servers, BSDs and scripts: `thistle-mail list`, `read 3`, `send`. [All the commands](wiki/Terminal.md)
