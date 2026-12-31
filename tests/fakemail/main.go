@@ -50,7 +50,7 @@ func main() {
 	next := now.AddDate(0, 0, 9)
 	put("INBOX", 26*time.Hour, "Isla Reid <isla@example.com>", "Band practice", "MIME-Version: 1.0\nContent-Type: multipart/alternative; boundary=c\n\n--c\n\nAre you free? Bring the good cable.\n--c\nContent-Type: text/calendar; charset=utf-8; method=REQUEST\n\nBEGIN:VCALENDAR\nVERSION:2.0\nMETHOD:REQUEST\nBEGIN:VEVENT\nUID:practice@example.com\nSEQUENCE:1\nSUMMARY:Band practice\nLOCATION:The Old Fruitmarket\\, Glasgow\nDTSTART;TZID=Europe/London:"+next.Format("20060102")+"T190000\nDTEND;TZID=Europe/London:"+next.Format("20060102")+"T213000\nRRULE:FREQ=WEEKLY;COUNT=6\nORGANIZER;CN=Isla Reid:mailto:isla@example.com\nATTENDEE;CN=Isla Reid;PARTSTAT=ACCEPTED:mailto:isla@example.com\nATTENDEE;CN=Maddie;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:me@example.com\nATTENDEE;CN=Euan;PARTSTAT=ACCEPTED:mailto:euan@example.net\nEND:VEVENT\nEND:VCALENDAR\n--c--\n", seen)
 	put("INBOX", 12*time.Minute, "Mum <mum@example.org>", "Photos from the loch", "\nFinally got them off the camera. The one with the dog is my favourite. Ring me at the weekend?\n\nLove, Mum\n")
-	put("Sent", 20*time.Hour, "Maddie <me@example.com>", "Re: Hogmanay at ours?", "\nCount me in!\n", seen)
+	put("Sent", 20*time.Hour, "Maddie <me@example.com>", "Re: Hogmanay at ours?", "In-Reply-To: <3@demo>\nReferences: <3@demo>\n\nCount me in!\n", seen)
 	b, _ := json.Marshal(map[string]int{"imap": s.IMAP, "smtp": s.SMTP})
 	fmt.Println(string(b))
 	in := bufio.NewScanner(os.Stdin)
