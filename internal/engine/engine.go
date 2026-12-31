@@ -68,7 +68,8 @@ type Engine struct {
 	end      context.CancelFunc
 	tokMu    sync.Mutex
 	cacheMu  sync.Mutex
-	private  bool // tests only: lets web fetches reach this computer
+	untold   []Head // arrived while no page was open to hear about it
+	private  bool   // tests only: lets web fetches reach this computer
 }
 
 // State is how an account is doing.
@@ -143,6 +144,7 @@ func (e *Engine) Listen() (chan Event, func()) {
 	c := make(chan Event, 64)
 	e.mu.Lock()
 	e.subs[c] = true
+	e.untold = nil // whoever is looking sees it in the list
 	e.mu.Unlock()
 	return c, func() { e.mu.Lock(); delete(e.subs, c); e.mu.Unlock() }
 }
@@ -554,6 +556,11 @@ func (e *Engine) watchOnce(ctx context.Context, id string) error {
 			return err
 		}
 		e.report(id, nil)
+		e.mu.Lock()
+		if len(e.subs) == 0 {
+			e.untold = append(e.untold, fresh...)
+		}
+		e.mu.Unlock()
 		e.tell("mail", map[string]any{"account": id, "folder": "INBOX", "new": fresh})
 		if c.Box.Exists != had { // more came in while we were looking
 			continue
@@ -594,6 +601,11 @@ func (e *Engine) Check() []Head {
 			out = append(out, got...)
 		}
 	}
+	// the watcher may have got to some of it first
+	e.mu.Lock()
+	out = append(out, e.untold...)
+	e.untold = nil
+	e.mu.Unlock()
 	sort.Slice(out, func(i, j int) bool { return out[i].Date.After(out[j].Date) })
 	return out
 }

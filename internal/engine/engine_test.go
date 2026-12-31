@@ -153,6 +153,28 @@ func TestNewMailArrives(t *testing.T) {
 	r.wait("mail", func(d any) bool { return len(d.(map[string]any)["new"].([]Head)) == 1 })
 }
 
+// A phone wakes the app, which then has two ways to notice new mail. It should be told about each message once.
+func TestBackgroundCheck(t *testing.T) {
+	r := setup(t, true)
+	r.e.Close()
+	for i := 0; i < 5; i++ {
+		r.s.Put("INBOX", letter("a@example.com", "Night", "x"), time.Now())
+		st, _ := store.Open(r.dir, r.key)
+		e, err := New(st)
+		if err != nil {
+			t.Fatal(err)
+		}
+		e.Start()
+		time.Sleep(time.Duration(i) * 20 * time.Millisecond)
+		n := len(e.Check())
+		time.Sleep(150 * time.Millisecond)
+		if n += len(e.Check()); n != 1 {
+			t.Fatalf("round %d: told %d times", i, n)
+		}
+		e.Close()
+	}
+}
+
 func TestSend(t *testing.T) {
 	r := setup(t, true)
 	d := mime.Draft{To: []mime.Address{{Name: "Morag", Email: "morag@example.com"}}, Bcc: []mime.Address{{Email: "quiet@example.com"}}, Subject: "Reply", Text: "Aye\n.\nright", Files: []mime.File{{Name: "a.txt", Data: []byte("x")}}}
