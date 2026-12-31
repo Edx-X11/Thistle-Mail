@@ -2,13 +2,33 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
+	"os"
 	"strings"
 
 	"github.com/Edx-X11/Thistle-Mail/internal/engine"
 )
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "json" { // for the website
+		type one struct {
+			ID      string   `json:"id"`
+			Name    string   `json:"name"`
+			Domains []string `json:"domains"`
+			Sign    string   `json:"sign"`
+			Browser string   `json:"browser,omitempty"`
+			Help    string   `json:"help"`
+			Link    string   `json:"link,omitempty"`
+			Desk    bool     `json:"desk,omitempty"`
+		}
+		l := []one{}
+		for _, p := range engine.Providers {
+			l = append(l, one{p.ID, p.Name, append([]string{}, p.Domains...), p.Sign, p.Browser, p.Help, p.Link, p.Desk})
+		}
+		json.NewEncoder(os.Stdout).Encode(l)
+		return
+	}
 	fmt.Print("# Providers\n\nType your address and Thistle Mail finds the servers. These are the ones it knows by itself, and every server here is checked once a week.\n\nWhen it doesn't know an address, it looks up who runs mail for that domain, then the domain's own published settings.\n\n## Read and send right here\n\n| Provider | Addresses | You sign in with | Good to know |\n|---|---|---|---|\n")
 	sign := map[string]string{"app": "An app password", "password": "Your password", "microsoft": "A code on Microsoft's page"}
 	var web []engine.Provider

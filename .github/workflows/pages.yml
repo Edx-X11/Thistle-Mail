@@ -1,7 +1,7 @@
 name: Website
 # Publishes site/ to GitHub Pages. First choose GitHub Actions as the source in Settings, Pages.
 on:
-  push: { branches: [main], paths: ['site/**', 'docs/*.png', '.github/workflows/pages.yml'] }
+  push: { branches: [main], paths: ['site/**', 'internal/engine/*.go', 'docs/*.png', '.github/workflows/pages.yml'] }
   workflow_dispatch:
 permissions: { contents: read, pages: write, id-token: write }
 concurrency: { group: pages, cancel-in-progress: true }
@@ -11,7 +11,9 @@ jobs:
     environment: { name: github-pages, url: '${{ steps.d.outputs.page_url }}' }
     steps:
       - uses: actions/checkout@v4
-      - run: cp docs/*.png site/
+      - uses: actions/setup-go@v5
+        with: { go-version: stable }
+      - run: cp docs/*.png site/ && go run ./tools/providers json > site/providers.json
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with: { path: site }
