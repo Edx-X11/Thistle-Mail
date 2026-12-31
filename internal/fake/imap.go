@@ -239,6 +239,57 @@ func args(s string) (out []string) {
 
 var peek = regexp.MustCompile(`BODY\.PEEK\[([^\]]*)\](?:<0\.(\d+)>)?`)
 
+var literal = regexp.MustCompile(`\{(\d+)\}$`)
+
+func matches(m *Msg, a []string) bool {
+	x := mime.Read(m.Raw)
+	h, _ := mime.Split(m.Raw)
+	in := func(s, w string) bool { return strings.Contains(strings.ToLower(s), strings.ToLower(w)) }
+	for i := 0; i < len(a); i++ {
+		not := a[i] == "NOT"
+		if not {
+			i++
+		}
+		k, w := strings.ToUpper(a[i]), ""
+		switch k {
+		case "FROM", "TO", "CC", "SUBJECT", "TEXT", "LARGER", "SMALLER", "SENTBEFORE", "SENTSINCE", "CHARSET":
+			i++
+			w = a[i]
+		}
+		n, _ := strconv.Atoi(w)
+		d, _ := time.Parse("02-Jan-2006", w)
+		ok := true
+		switch k {
+		case "FROM", "TO", "CC", "SUBJECT":
+			ok = in(mime.Words(h.Get(k)), w)
+		case "TEXT":
+			ok = in(x.Subject+x.Text+x.HTML+string(m.Raw), w)
+		case "LARGER":
+			ok = len(m.Raw) > n
+		case "SMALLER":
+			ok = len(m.Raw) < n
+		case "SENTBEFORE":
+			ok = m.Date.Before(d)
+		case "SENTSINCE":
+			ok = !m.Date.Before(d)
+		case "SEEN":
+			ok = slices.Contains(m.Flags, `\Seen`)
+		case "UNSEEN":
+			ok = !slices.Contains(m.Flags, `\Seen`)
+		case "FLAGGED":
+			ok = slices.Contains(m.Flags, `\Flagged`)
+		case "ANSWERED":
+			ok = slices.Contains(m.Flags, `\Answered`)
+		case "DELETED":
+			ok = slices.Contains(m.Flags, `\Deleted`)
+		}
+		if ok == not {
+			return false
+		}
+	}
+	return true
+}
+
 func (s *Server) imap(c net.Conn) {
 	r, in, box, told := bufio.NewReader(c), false, (*Box)(nil), 0
 	say := func(f string, a ...any) { fmt.Fprintf(c, f+"\r\n", a...) }
@@ -451,26 +502,18 @@ func (s *Server) imap(c net.Conn) {
 			drop(slices.DeleteFunc(pick(rest), func(i int) bool { return !slices.Contains(box.Msgs[i].Flags, `\Deleted`) }))
 			s.mu.Unlock()
 		case "SEARCH":
-			a := args(rest)
-			t := a[len(a)-1]
-			if n, err := strconv.Atoi(strings.Trim(t, "{}")); err == nil && strings.HasPrefix(t, "{") {
+			for literal.MatchString(rest) { // a word that couldn't be quoted, and what comes after it
+				m := literal.FindStringSubmatch(rest)
+				n, _ := strconv.Atoi(m[1])
 				say("+ go on")
 				b := make([]byte, n)
 				io.ReadFull(r, b)
-				line()
-				t = string(b)
+				rest = strings.TrimSuffix(rest, m[0]) + `"` + string(b) + `"` + line()
 			}
 			s.mu.Lock()
 			o := "* SEARCH"
 			for _, m := range box.Msgs {
-				if t == "DELETED" {
-					if slices.Contains(m.Flags, `\Deleted`) {
-						o += fmt.Sprintf(" %d", m.UID)
-					}
-					continue
-				}
-				x := mime.Read(m.Raw)
-				if strings.Contains(strings.ToLower(x.Subject+x.Text+x.HTML+string(m.Raw)), strings.ToLower(t)) {
+				if matches(m, args(rest)) {
 					o += fmt.Sprintf(" %d", m.UID)
 				}
 			}

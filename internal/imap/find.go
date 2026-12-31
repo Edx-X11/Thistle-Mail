@@ -1,0 +1,179 @@
+package imap
+
+import (
+	"fmt"
+	"regexp"
+	"strconv"
+	"strings"
+	"time"
+	"unicode"
+)
+
+// Query is what someone typed in the search box, understood.
+type Query struct {
+	keys  []key
+	Files int // 1 for only messages with files, -1 for only those without. Servers can't look for that, so it's checked afterwards
+}
+
+type key struct {
+	not        bool
+	name, word string // word goes in quotes, or as a literal when it isn't plain ASCII
+	raw        bool   // word is a number or a date, and goes as it is
+}
+
+var part = regexp.MustCompile(`-?(?:[a-zA-Z]+:)?(?:"[^"]*"?|[^\s"]+)`)
+var span = regexp.MustCompile(`^(\d{1,4})([dwmy])$`)
+var amount = regexp.MustCompile(`(?i)^(\d{1,6})(kb?|mb?)?$`)
+
+// ParseQuery reads words, "whole phrases", -without, and from: to: cc: subject: has:file is:unread is:starred is:answered
+// before: after: older:30d newer:2w bigger:5mb smaller:. Anything it doesn't know is looked for as it stands.
+func ParseQuery(s string, now time.Time) Query {
+	var q Query
+	for _, w := range part.FindAllString(strings.ToValidUTF8(s, ""), 30) {
+		k := key{}
+		whole := w
+		if len(w) > 1 && w[0] == '-' {
+			k.not, w = true, w[1:]
+		}
+		name, v, ok := strings.Cut(w, ":")
+		if strings.HasPrefix(w, `"`) {
+			ok = false
+		}
+		if ok {
+			name, v = strings.ToLower(name), strings.Trim(v, `"`)
+			low := strings.ToLower(v)
+			switch name {
+			case "from", "to", "cc", "subject":
+				k.name, k.word = strings.ToUpper(name), v
+			case "has":
+				if strings.HasPrefix("files", low) && low != "" || strings.HasPrefix("attachments", low) && low != "" {
+					if q.Files = 1; k.not {
+						q.Files = -1
+					}
+					continue
+				}
+			case "is":
+				k.name = map[string]string{"unread": "UNSEEN", "new": "UNSEEN", "read": "SEEN", "starred": "FLAGGED", "answered": "ANSWERED"}[low]
+			case "before", "after", "older", "newer":
+				if t, good := day(low, now); good {
+					k.name, k.raw = "SENTBEFORE", true
+					if name == "after" || name == "newer" {
+						k.name = "SENTSINCE"
+					}
+					k.word = t.Format("02-Jan-2006")
+				}
+			case "bigger", "larger", "smaller":
+				if m := amount.FindStringSubmatch(low); m != nil {
+					n, _ := strconv.Atoi(m[1])
+					switch {
+					case strings.HasPrefix(m[2], "k"):
+						n *= 1000
+					case strings.HasPrefix(m[2], "m"):
+						n = min64(n, 2000) * 1000000
+					}
+					k.name, k.raw, k.word = "LARGER", true, strconv.Itoa(n)
+					if name == "smaller" {
+						k.name = "SMALLER"
+					}
+				}
+			}
+		}
+		if k.name == "" { // just words
+			w = whole
+			if k.not {
+				w = w[1:]
+			}
+			k.name, k.word = "TEXT", strings.Trim(w, `"`)
+		}
+		if k.word == "" && (k.raw || k.name == "TEXT" || k.name == "FROM" || k.name == "TO" || k.name == "CC" || k.name == "SUBJECT") {
+			continue
+		}
+		q.keys = append(q.keys, k)
+	}
+	return q
+}
+
+func min64(a, b int) int {
+	if a < b {
+		return a
+	}
+	return b
+}
+
+func day(s string, now time.Time) (time.Time, bool) {
+	if m := span.FindStringSubmatch(s); m != nil {
+		n, _ := strconv.Atoi(m[1])
+		switch m[2] {
+		case "d":
+			return now.AddDate(0, 0, -n), true
+		case "w":
+			return now.AddDate(0, 0, -7*n), true
+		case "m":
+			return now.AddDate(0, -n, 0), true
+		}
+		return now.AddDate(-n, 0, 0), true
+	}
+	for _, f := range []string{"2006-1-2", "2006/1/2", "2.1.2006", "2006-1", "2006"} {
+		if t, err := time.Parse(f, s); err == nil {
+			return t, true
+		}
+	}
+	return time.Time{}, false
+}
+
+// Empty says there's nothing to look for.
+func (q Query) Empty() bool { return len(q.keys) == 0 && q.Files == 0 }
+
+// lines is the command in pieces: the server has to say it's ready before each one that follows a literal.
+func (q Query) lines() []string {
+	plain := true
+	for _, k := range q.keys {
+		for _, r := range k.word {
+			plain = plain && r < 0x7f
+		}
+	}
+	cmd := "UID SEARCH"
+	if !plain {
+		cmd += " CHARSET UTF-8"
+	}
+	if len(q.keys) == 0 {
+		return []string{cmd + " ALL"}
+	}
+	var out []string
+	for _, k := range q.keys {
+		word := strings.Map(func(r rune) rune {
+			if unicode.IsControl(r) {
+				return ' '
+			}
+			return r
+		}, k.word)
+		if k.not {
+			cmd += " NOT"
+		}
+		cmd += " " + k.name
+		switch ascii := strings.IndexFunc(word, func(r rune) bool { return r >= 0x7f }) < 0; {
+		case word == "":
+		case k.raw:
+			cmd += " " + word
+		case ascii:
+			cmd += " " + quote(word)
+		default:
+			out = append(out, fmt.Sprintf("%s {%d}", cmd, len(word)))
+			cmd = word
+		}
+	}
+	return append(out, cmd)
+}
+
+// Find looks for messages on the server, oldest first.
+func (c *Client) Find(q Query) ([]uint32, error) {
+	l := q.lines()
+	i := 0
+	return c.find(c.do(l[0], func(string) ([]byte, error) {
+		i++
+		if i >= len(l) {
+			return nil, fmt.Errorf("the server asked for something unexpected")
+		}
+		return []byte(l[i] + "\r\n"), nil
+	}))
+}

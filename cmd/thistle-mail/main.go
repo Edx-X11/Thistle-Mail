@@ -42,7 +42,7 @@ In a terminal:
   thistle-mail list [folder]                newest messages, numbered
   thistle-mail read 3                       read number 3 from that list
   thistle-mail save 3 [where]               save its attachments
-  thistle-mail search some words            look on the server
+  thistle-mail search some words            look in every folder. Also from:morag has:file newer:2w
   thistle-mail send -s Hi -a pic.png to@example.com < text
   thistle-mail reply 3 < text
   thistle-mail archive|delete|junk|star|seen|unseen 3 4

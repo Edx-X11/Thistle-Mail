@@ -325,25 +325,73 @@ func newest(h []Head) {
 	})
 }
 
+// Search looks through a folder, or through all of them when folder is "". It gives the newest 200 it finds.
 func (e *Engine) Search(id, folder, text string) ([]Head, error) {
+	q := imap.ParseQuery(text, time.Now())
+	if q.Empty() {
+		return nil, errors.New("type something to look for first")
+	}
+	places := []string{folder}
+	if folder == "" {
+		places = places[:0]
+		if all := e.role(id, "all"); all != "" { // Gmail keeps everything in one place
+			places = append(places, all)
+		} else {
+			fs, err := e.Folders(id, false)
+			if err != nil {
+				return nil, err
+			}
+			for _, f := range fs {
+				if f.Open && f.Role != "trash" && f.Role != "junk" && len(places) < 80 {
+					places = append(places, f.Name)
+				}
+			}
+		}
+	}
+	const most = 200
 	out := []Head{}
-	err := e.with(id, folder, false, func(c *imap.Client) error {
-		us, err := c.Search(text)
+	for _, f := range places {
+		var found []Head
+		err := e.with(id, f, false, func(c *imap.Client) error {
+			found = nil
+			us, err := c.Find(q)
+			if err != nil {
+				return err
+			}
+			sort.Slice(us, func(i, j int) bool { return us[i] < us[j] })
+			look := most
+			if q.Files != 0 { // only the messages themselves say whether they have files, so look at more of them
+				look = 1000
+			}
+			if len(us) > look {
+				us = us[len(us)-look:]
+			}
+			for len(us) > 0 && len(found) < most { // newest first
+				k := old.Min(len(us), 200)
+				hs, err := e.heads(c, id, f, us[len(us)-k:])
+				if err != nil {
+					return err
+				}
+				us = us[:len(us)-k]
+				for _, h := range hs {
+					if q.Files == 0 || h.Attached == (q.Files > 0) {
+						found = append(found, *h)
+					}
+				}
+			}
+			return nil
+		})
+		var no *imap.Error
+		if folder == "" && errors.As(err, &no) {
+			continue // one folder that can't be opened doesn't spoil the rest
+		}
 		if err != nil {
-			return err
+			return nil, err
 		}
-		if len(us) > 200 {
-			us = us[len(us)-200:]
-		}
-		hs, err := e.heads(c, id, folder, us)
-		out = out[:0]
-		for _, h := range hs {
-			out = append(out, *h)
-		}
-		return err
-	})
+		out = append(out, found...)
+	}
 	newest(out)
-	return out, err
+	return out[:old.Min(len(out), most)], nil
 }
 
 func (e *Engine) raw(id, folder string, uid uint32) ([]byte, error) {

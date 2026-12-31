@@ -419,19 +419,6 @@ func (c *Client) Fetch(set, what string, uid bool) ([]Item, error) {
 	return out, nil
 }
 
-// Search looks for words on the server, newest last. text may be in any language.
-func (c *Client) Search(text string) ([]uint32, error) {
-	plain := true
-	for _, r := range text {
-		plain = plain && r >= 0x20 && r < 0x7f
-	}
-	if plain {
-		return c.find(c.Do("UID SEARCH TEXT " + quote(text)))
-	}
-	text = strings.NewReplacer("\r", " ", "\n", " ").Replace(text)
-	return c.find(c.do(fmt.Sprintf("UID SEARCH CHARSET UTF-8 TEXT {%d}", len(text)), func(string) ([]byte, error) { return []byte(text + "\r\n"), nil }))
-}
-
 func (c *Client) find(rs []*response, err error) ([]uint32, error) {
 	if err != nil {
 		return nil, err

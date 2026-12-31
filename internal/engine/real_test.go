@@ -83,6 +83,11 @@ func TestRealServer(t *testing.T) {
 	if h, err := e.Search(a.ID, "INBOX", "there"); err != nil || len(h) == 0 {
 		t.Fatal(h, err)
 	}
+	for _, q := range []string{"there has:file is:starred", "newer:2d bigger:100kb", "there -zebra", "there -\"süße Übung\" smaller:9mb"} {
+		if h, err := e.Search(a.ID, "", q); err != nil || len(h) == 0 {
+			t.Fatal(q, h, err)
+		}
+	}
 	fs, err := e.Folders(a.ID, true)
 	if err != nil {
 		t.Fatal(err)

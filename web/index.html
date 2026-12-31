@@ -8,7 +8,7 @@
 <div id="places"><button data-go="chat">Patch chat</button><button data-go="feeds">Feeds</button><button data-go="moods">Moods</button><button data-go="scripts">Scripts</button><button data-go="settings">Settings</button></div></nav>
 <div id="shade"></div>
 <section id="list" aria-label="Messages"><header><button id="menu" aria-label="Mailboxes" class="plain"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button><h1 id="where">Inbox</h1><button id="again" class="plain" aria-label="Check for mail" title="Check for mail"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></button></header>
-<form id="find" role="search"><input id="q" type="search" placeholder="Search this mailbox" aria-label="Search this mailbox" autocomplete="off"><button type="button" id="unreadonly" aria-pressed="false">Unread</button></form>
+<form id="find" role="search"><span class="seek"><input id="q" type="search" placeholder="Search this mailbox" aria-label="Search this mailbox" autocomplete="off"><button type="button" id="tips" class="plain" aria-label="What you can type" title="What you can type">?</button></span><button type="button" id="unreadonly" aria-pressed="false">Unread</button></form>
 <div id="bulk" hidden></div><p id="trouble" role="status" hidden></p><div id="rows" tabindex="-1"></div></section>
 <main id="read" aria-label="Message"></main>
 <main id="page" hidden></main>

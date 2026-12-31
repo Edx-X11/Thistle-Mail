@@ -471,6 +471,15 @@ func (t *term) search(a []string) error {
 	if len(a) == 0 {
 		return errors.New("say what to look for")
 	}
+	for i, w := range a { // the shell took the quotes off
+		if strings.ContainsAny(w, " \t") && !strings.Contains(w, `"`) {
+			if k, v, ok := strings.Cut(w, ":"); ok && !strings.ContainsAny(k, " \t") {
+				a[i] = k + `:"` + v + `"`
+			} else {
+				a[i] = `"` + w + `"`
+			}
+		}
+	}
 	as, err := t.mine()
 	if err != nil {
 		return err
@@ -478,7 +487,7 @@ func (t *term) search(a []string) error {
 	var all []engine.Head
 	for _, x := range as {
 		var l []engine.Head
-		if err := t.call("search", req{"account": x.ID, "folder": "INBOX", "text": strings.Join(a, " ")}, &l); err != nil {
+		if err := t.call("search", req{"account": x.ID, "folder": "", "text": strings.Join(a, " ")}, &l); err != nil {
 			return err
 		}
 		all = append(all, l...)

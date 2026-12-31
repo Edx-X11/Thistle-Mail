@@ -134,8 +134,17 @@ func TestMailbox(t *testing.T) {
 		if h, err := r.e.Search(r.id, "INBOX", "Übung"); err != nil || len(h) != 0 {
 			t.Fatal(h, err)
 		}
+		r.s.Put("Archive", letter("Jürgen <j@example.de>", "Grüße", "Bis bald", "Content-Type: multipart/mixed; boundary=b\n\n--b\n\nHi\n--b\nContent-Disposition: attachment; filename=a.pdf\n\nx\n--b--"), time.Now().Add(-48*time.Hour))
+		for q, n := range map[string]int{"subject:grüße": 1, "from:j@example.de has:file": 1, "has:file": 1, "-has:file grüße": 0, "older:1d": 1, "newer:1d -subject:third": 1, "is:unread from:morag older:5d": 0, "smaller:1mb": 3, "bigger:1mb": 0} {
+			if h, err := r.e.Search(r.id, "", q); err != nil || len(h) != n {
+				t.Errorf("%s in every folder: %d, not %d. %v", q, len(h), n, err)
+			}
+		}
+		if _, err := r.e.Search(r.id, "", " "); err == nil {
+			t.Fatal("looked for nothing")
+		}
 		n, err := r.e.Unread(r.id, []string{"INBOX", "Archive", "Nowhere"})
-		if err != nil || n["Archive"] != 1 || n["INBOX"] != 0 {
+		if err != nil || n["Archive"] != 2 || n["INBOX"] != 0 {
 			t.Fatal(n, err)
 		}
 	})

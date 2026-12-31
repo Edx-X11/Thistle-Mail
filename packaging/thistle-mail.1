@@ -35,7 +35,9 @@ Show a message and mark it read.
 Save its attachments. Files that are there already are never replaced.
 .TP
 .BI search " words"
-Search the inbox on the server.
+Search every folder but Junk and the bin, on the server.
+Besides plain words and "whole phrases" it knows from:, to:, cc:, subject:, has:file, is:unread, is:starred, is:answered,
+after:2026-05-01, before:, newer:2w, older:30d, bigger:5mb and smaller:. A minus in front means without.
 .TP
 .BR send " [\fB\-s\fR \fIsubject\fR] [\fB\-c\fR \fIcc\fR] [\fB\-b\fR \fIbcc\fR] [\fB\-a\fR \fIfile\fR] \fIaddress\fR ..."
 Send what comes in on standard input.
