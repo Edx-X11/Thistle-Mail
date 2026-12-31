@@ -110,6 +110,15 @@ func (e *Engine) there(id, folder string) bool {
 	return false
 }
 
+func (e *Engine) vacant(id, folder string) bool {
+	n := uint32(1)
+	err := e.with(id, folder, false, func(c *imap.Client) error {
+		n = c.Box.Exists
+		return c.Select("INBOX")
+	})
+	return err == nil && n == 0
+}
+
 // Rename gives a folder another name, in the same place.
 func (e *Engine) Rename(id, folder, name string) (string, error) {
 	f, err := e.own(id, folder)
@@ -172,6 +181,9 @@ func (e *Engine) RemoveFolder(id, folder string) (int, error) {
 		}
 		return c.RemoveFolder(folder)
 	})
+	if err != nil && cut(err) && e.there(id, folder) && e.vacant(id, folder) { // it's empty by now, so asking again does no harm
+		err = e.with(id, "", true, func(c *imap.Client) error { return c.RemoveFolder(folder) })
+	}
 	if err != nil && !(cut(err) && !e.there(id, folder)) {
 		return 0, err
 	}

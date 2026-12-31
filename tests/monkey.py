@@ -37,6 +37,7 @@ with sync_playwright() as pw:
     for _ in range(6):
         if p.locator('dialog[open]').count(): p.keyboard.press('Escape'); p.wait_for_timeout(60)
     p.wait_for_timeout(6500) # until every Undo has run out
+    p.evaluate("App.go('mail')"); p.wait_for_timeout(200)
     if p.get_attribute('#unreadonly', 'aria-pressed') == 'true': p.click('#unreadonly')
     p.evaluate("(async () => { App.settings.threads = false; for (const m of [...Later.waiting()]) await Later.drop([m]); })()")
     now = sorted(s for x in BOXES for s in subjects(x)); lost = [s for s in start + arrived if s not in now]; twice = [s for s in set(now) if now.count(s) > (start + arrived).count(s)]
