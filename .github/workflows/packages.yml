@@ -51,7 +51,7 @@ jobs:
       - run: sudo apt-get update -qq && sudo apt-get install -qqy xvfb imagemagick dbus-x11 gnome-keyring ./p/*amd64.deb >/dev/null && mkdir shots
       - run: xvfb-run -s '-screen 0 1280x860x24' python3 tests/window.py shots/linux.png thistle-mail
       - run: chmod +x p/*.AppImage && APPIMAGE_EXTRACT_AND_RUN=1 xvfb-run -s '-screen 0 1280x860x24' python3 tests/window.py shots/appimage.png ./p/*x86_64.AppImage
-      - { if: "always() && github.ref_name == 'build'", shell: bash, run: 'pip install --break-system-packages pillow >/dev/null 2>&1 || pip3 install pillow >/dev/null; sh tests/look.sh' }
+      - { if: "always() && github.ref_name == 'build'", shell: bash, run: 'pip install --break-system-packages pillow >/dev/null 2>&1 || pip3 install --break-system-packages pillow >/dev/null; sh tests/look.sh' }
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: pictures-linux, path: shots, retention-days: 7 }
@@ -68,7 +68,7 @@ jobs:
           & "$d\thistle-mail.exe" --version; if ($LASTEXITCODE) { exit 1 }
           python tests/window.py shots/windows.png "$d\Thistle Mail.exe"; if ($LASTEXITCODE) { exit 1 }
           Start-Process "$d\unins000.exe" /VERYSILENT -Wait; Start-Sleep 3; if (Test-Path "$d\Thistle Mail.exe") { throw 'Still there' }
-      - { if: "always() && github.ref_name == 'build'", shell: bash, run: 'pip install --break-system-packages pillow >/dev/null 2>&1 || pip3 install pillow >/dev/null; sh tests/look.sh' }
+      - { if: "always() && github.ref_name == 'build'", shell: bash, run: 'pip install --break-system-packages pillow >/dev/null 2>&1 || pip3 install --break-system-packages pillow >/dev/null; sh tests/look.sh' }
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: pictures-windows, path: shots, retention-days: 7 }
@@ -82,7 +82,7 @@ jobs:
         with: { go-version: stable }
       - run: apple/mac/build.sh && mkdir shots
       - run: python3 tests/window.py shots/mac.png "build/mac/Thistle Mail.app/Contents/MacOS/ThistleMail"
-      - { if: "always() && github.ref_name == 'build'", shell: bash, run: 'pip install --break-system-packages pillow >/dev/null 2>&1 || pip3 install pillow >/dev/null; sh tests/look.sh' }
+      - { if: "always() && github.ref_name == 'build'", shell: bash, run: 'pip install --break-system-packages pillow >/dev/null 2>&1 || pip3 install --break-system-packages pillow >/dev/null; sh tests/look.sh' }
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: pictures-mac, path: shots, retention-days: 7 }
@@ -106,7 +106,7 @@ jobs:
           xcrun simctl launch $id xyz.etworks.thistle.mail; sleep 25; xcrun simctl io $id screenshot shots/iphone.png
           xcrun simctl openurl $id 'mailto:euan@example.net?subject=Hello'; sleep 8; xcrun simctl io $id screenshot shots/iphone-link.png
           xcrun simctl spawn $id launchctl list | grep xyz.etworks.thistle.mail
-      - { if: "always() && github.ref_name == 'build'", shell: bash, run: 'pip install --break-system-packages pillow >/dev/null 2>&1 || pip3 install pillow >/dev/null; sh tests/look.sh' }
+      - { if: "always() && github.ref_name == 'build'", shell: bash, run: 'pip install --break-system-packages pillow >/dev/null 2>&1 || pip3 install --break-system-packages pillow >/dev/null; sh tests/look.sh' }
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: pictures-iphone, path: shots, retention-days: 7 }
@@ -125,7 +125,7 @@ jobs:
       - run: sh android/core.sh
       - run: |
           if [ -n "$KEYSTORE" ]; then echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/k.jks"; export ANDROID_KEYSTORE="$RUNNER_TEMP/k.jks"; else unset ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS; echo "::notice::No signing key is set, so this build is signed with a throwaway one"; fi
-          gradle -q -p android assembleRelease; mkdir -p dist; cp android/app/build/outputs/apk/release/app-release.apk "dist/thistle-mail-$(cat VERSION)-android.apk"
+          for try in 1 2 3 4; do gradle -q -p android assembleRelease && break; [ $try = 4 ] && exit 1; sleep 90; done; mkdir -p dist; cp android/app/build/outputs/apk/release/app-release.apk "dist/thistle-mail-$(cat VERSION)-android.apk"
         env: { KEYSTORE: '${{ secrets.ANDROID_KEYSTORE_BASE64 }}', ANDROID_KEYSTORE_PASSWORD: '${{ secrets.ANDROID_KEYSTORE_PASSWORD }}', ANDROID_KEY_ALIAS: '${{ secrets.ANDROID_KEY_ALIAS }}' }
       - uses: actions/upload-artifact@v4
         with: { name: android, path: dist, retention-days: 14 }
@@ -176,7 +176,7 @@ jobs:
         run: |
           pip install --break-system-packages selenium >/dev/null; v=$(curl -fsSL https://product-details.mozilla.org/1.0/firefox_versions.json | python3 -c "import json,sys; print(json.load(sys.stdin)['FIREFOX_ESR115'])"); curl -fsSL "https://archive.mozilla.org/pub/firefox/releases/$v/linux-x86_64/en-US/firefox-$v.tar.bz2" | tar xj -C /tmp
           python3 tests/oldfox.py /tmp/firefox/firefox build/legacy/linux-amd64 build/fakemail
-      - { if: "always() && github.ref_name == 'build'", shell: bash, run: 'pip install --break-system-packages pillow >/dev/null 2>&1 || pip3 install pillow >/dev/null; sh tests/look.sh' }
+      - { if: "always() && github.ref_name == 'build'", shell: bash, run: 'pip install --break-system-packages pillow >/dev/null 2>&1 || pip3 install --break-system-packages pillow >/dev/null; sh tests/look.sh' }
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: pictures-legacy, path: shots, retention-days: 7, if-no-files-found: ignore }
