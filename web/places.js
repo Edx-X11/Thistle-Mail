@@ -33,6 +33,9 @@ const Places = (() => {
       h('div', { class: 'acts', style: 'margin-top:20px' }, h('button', { onclick: busy(async () => { const f = await pickFile('.opml,.xml'); if (!f) return; let n = 0; for (const u of Feeds.fromOpml(await f.text()).slice(0, 200)) if (!feeds.some(x => x.url === u)) { feeds.push({ url: u, title: '' }); n++; } await save('feeds', feeds); await pull(); await save('feeds', feeds); drawFeeds(); toast(`Added ${n}.`); }) }, 'Bring in OPML'), feeds.length > 0 && h('button', { onclick: () => give('feeds.opml', Feeds.opml(feeds), 'text/xml') }, 'Save as OPML')));
   }
 
+  // ---- contacts
+  function contactsPage() { show(...Contacts.page(contactsPage).flat()); }
+
   // ---- scripts
   async function scriptsPage() {
     const mine = Scripts.all, starters = await Promise.all(Scripts.START.filter(n => !mine.some(s => s.from === n)).map(async n => { const code = await (await fetch(`starters/${n}.rbis`)).text(); return { n, code, ...Scripts.about(code) }; })); if (App.view !== 'scripts') return;
@@ -62,5 +65,5 @@ const Places = (() => {
       h('h2', {}, 'On this device'), h('p', {}, 'Mail and passwords are encrypted here with AES-256. ' + (App.info.key === 'file' ? 'No system keyring was found, so the key is in a file only your account can read. That protects a copied mail folder less well.' : `The key is kept in your ${App.info.key}.`)), h('div', { class: 'acts', style: 'margin-top:12px' }, h('button', { onclick: busy(async () => { await api('forget'); toast('Done. Messages come back from your provider as you open them.'); }) }, 'Clear saved messages')),
       h('h2', {}, 'About'), h('p', {}, `Thistle Mail ${App.info.version}. Free and open source, with no server, no ads and no telemetry. `, h('a', { href: 'https://github.com/Edx-X11/Thistle-Mail', target: '_blank', rel: 'noopener noreferrer' }, 'Source and updates'), ', ', h('a', { href: 'https://github.com/Edx-X11/Thistle-Mail/wiki/Privacy', target: '_blank', rel: 'noopener noreferrer' }, 'what it connects to'), '.'), App.info.thistle && h('p', {}, 'Links open in your Thistle browser.'));
   }
-  return { chat, moods, dressChat, feedsPage, scriptsPage, settingsPage };
+  return { chat, moods, dressChat, feedsPage, scriptsPage, settingsPage, contactsPage, pickFile, give };
 })();

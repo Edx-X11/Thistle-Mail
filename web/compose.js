@@ -1,20 +1,17 @@
 /* Writing: the compose window, sending with a moment to change your mind, drafts and sealed messages. (MIT) */
 'use strict';
 const Compose = (() => {
-  let d, S, el = {}, contacts = {}, timer, dirty = false;
-  const known = () => Object.entries(contacts).map(([email, c]) => ({ email, ...c }));
-  function meet(list, w = 1) { let any = false; for (const a of list || []) { if (!a?.email || !goodAddress(a.email) || /no-?reply|do-?not-?reply|mailer-daemon/i.test(a.email)) continue; const k = a.email.toLowerCase(), c = contacts[k] ||= { name: '', n: 0 }; if (a.name && words(a.name) !== k) c.name = words(a.name).slice(0, 80); c.n += w; any = true; } if (any) { clearTimeout(timer); timer = setTimeout(() => { const top = known().sort((a, b) => b.n - a.n).slice(0, 2000); contacts = Object.fromEntries(top.map(({ email, name, n }) => [email, { name, n }])); save('contacts', contacts).catch(() => {}); }, 3000); } }
-
+  let d, S, el = {}, dirty = false;
   /** Someone you've written to, or had mail from before this message. */
-  const knows = (e, h) => (contacts[e.toLowerCase()]?.n || 0) >= 1 || App.inbox().some(x => x.uid !== h?.uid && x.from.email.toLowerCase() === e.toLowerCase());
+  const knows = (e, h) => Contacts.has(e) || App.inbox().some(x => x.uid !== h?.uid && x.from.email.toLowerCase() === e.toLowerCase());
 
   /** An address line that suggests people you've written with. */
   function line(label, id, value) {
     let at = -1, found = []; const input = h('input', { id: 'c-' + id, value: '', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', inputmode: 'email', role: 'combobox', 'aria-expanded': 'false', 'aria-controls': 'l-' + id }), ul = h('ul', { id: 'l-' + id, role: 'listbox', hidden: true }); input.value = value;
     const last = () => /[^,;]*$/.exec(input.value)[0].trim(), shut = () => { ul.hidden = true; at = -1; input.setAttribute('aria-expanded', 'false'); };
-    const pick = c => { input.value = input.value.slice(0, input.value.length - /[^,;]*$/.exec(input.value)[0].length) + (/[,;]\s*[^,;]*$/.test(input.value) ? ' ' : '') + spell([c]) + ', '; shut(); input.focus(); dirty = true; };
+    const pick = c => { input.value = input.value.slice(0, input.value.length - /[^,;]*$/.exec(input.value)[0].length) + (/[,;]\s*[^,;]*$/.test(input.value) ? ' ' : '') + spell(c.group || [c]) + ', '; shut(); input.focus(); dirty = true; };
     const draw = () => { ul.replaceChildren(...found.map((c, i) => h('li', { role: 'option', 'aria-selected': String(i === at), onpointerdown: e => { e.preventDefault(); pick(c); } }, c.name ? [c.name, ' ', h('small', {}, c.email)] : c.email))); ul.hidden = !found.length; input.setAttribute('aria-expanded', String(!!found.length)); };
-    input.addEventListener('input', () => { dirty = true; const t = last().toLowerCase(); found = t.length < 1 ? [] : known().filter(c => c.email.includes(t) || c.name.toLowerCase().includes(t)).sort((a, b) => b.n - a.n).slice(0, 6); at = found.length ? 0 : -1; draw(); });
+    input.addEventListener('input', () => { dirty = true; const t = last().toLowerCase(); found = t.length < 1 ? [] : Contacts.suggest(t); at = found.length ? 0 : -1; draw(); });
     input.addEventListener('keydown', e => { if (ul.hidden) return; if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); at = (at + (e.key === 'ArrowDown' ? 1 : -1) + found.length) % found.length; draw(); } else if ((e.key === 'Enter' || e.key === 'Tab') && at >= 0) { e.preventDefault(); pick(found[at]); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); shut(); } });
     input.addEventListener('blur', shut); el[id] = input; return h('div', { class: 'to' }, h('label', { for: 'c-' + id }, label), h('div', { class: 'drop' }, input, ul), id === 'to' ? h('button', { class: 'plain', onclick: e => { el.ccRow.hidden = el.bccRow.hidden = false; e.currentTarget.remove(); el.cc.focus(); } }, 'Cc') : h('span'));
   }
@@ -62,7 +59,7 @@ const Compose = (() => {
     if (!m.subject && !await ask('No subject', 'This message has no subject.', 'Send anyway')) return;
     if (S.seal) { const box = await Seal.lock(S.seal, { text: m.text, files: m.files }); m.text = Seal.COVER; m.html = ''; m.files = [{ name: Seal.NAME, type: 'application/octet-stream', data: b64(new TextEncoder().encode(box)) }]; }
     delete m.stop; delete m.changed; const wait = App.settings.undo ?? 8, at = S.at || new Date(Date.now() + wait * 1000), id = (await api('send', { outgoing: { account: el.from.value, draft: m, at: new Date(at).toISOString(), reply: S.reply, old: S.old } })).id;
-    meet([...m.to, ...m.cc], 5); const again = { ...S, to: el.to.value, cc: el.cc.value, bcc: el.bcc.value, subject: el.subject.value, account: el.from.value, saved: [...el.editor.childNodes], force: true, asis: true }; dirty = false; d.close();
+    Contacts.meet([...m.to, ...m.cc], 5); const again = { ...S, to: el.to.value, cc: el.cc.value, bcc: el.bcc.value, subject: el.subject.value, account: el.from.value, saved: [...el.editor.childNodes], force: true, asis: true }; dirty = false; d.close();
     if (S.at) { toast(`It goes at ${whenFull(S.at)}. Until then it's in the Outbox.`); return; }
     if (wait && await toast('Sending…', 'Undo', wait * 1000 - 300)) { try { await api('cancel', { id }); } catch (e) { return oops(e); } open(again); el.editor.replaceChildren(...again.saved); dirty = true; }
   }
@@ -97,5 +94,5 @@ const Compose = (() => {
   /** mailto:someone@x.scot?subject=... Only the fields a link has any business filling in. */
   function mailto(u) { let x; try { x = new URL(u.replace(/\+/g, '%2B')); } catch { return; } const g = k => [...x.searchParams].filter(([n]) => n.toLowerCase() === k).map(p => p[1]).join(', '); let to = x.pathname; try { to = decodeURIComponent(to); } catch {} open({ to: [to, g('to')].filter(Boolean).join(', '), cc: g('cc'), subject: g('subject').replace(/[\r\n]+/g, ' '), text: g('body') }); }
 
-  return { knows, open, reply, forward, edit, mailto, meet, start: async () => { contacts = await load('contacts', {}); }, get dirty() { return !!d?.open && dirty; } };
+  return { knows, open, reply, forward, edit, mailto, get dirty() { return !!d?.open && dirty; } };
 })();
