@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Thistle Mail
+GenericName=Email
+Comment=All your mail in one place, with no server in between
+Exec=thistle-mail %u
+Icon=thistle-mail
+Terminal=false
+Categories=Network;Email;
+MimeType=x-scheme-handler/mailto;
+Keywords=mail;email;gmail;outlook;imap;chat;
+StartupWMClass=xyz.etworks.thistle.mail

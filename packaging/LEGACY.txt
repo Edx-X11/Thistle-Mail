@@ -1,0 +1,11 @@
+Thistle Mail Legacy
+===================
+
+The same app for computers that newer ones have left behind: Windows 7, 8 and 8.1, macOS 10.13 to 12, 32-bit PCs and
+older Linux.
+
+It isn't supported past March 2027 (end of life). It may still get a security update now and then, but don't count on
+it. If your computer can run a main build of Thistle Mail, use that instead.
+
+It opens in your web browser instead of a window of its own. Use a browser that still gets updates, such as Thistle
+Legacy: https://edx-x11.github.io/Thistle/#legacy

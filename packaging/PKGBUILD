@@ -1,0 +1,23 @@
+# Builds Thistle Mail from source on Arch:  makepkg -si
+pkgname=thistle-mail
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='All your mail in one place, with no server in between'
+arch=(x86_64 aarch64)
+url=https://github.com/Edx-X11/Thistle-Mail
+license=(MPL-2.0)
+depends=(ca-certificates glibc)
+makedepends=(go)
+optdepends=('webkit2gtk-4.1: its own window' 'gtk3: its own window' 'libsecret: keep the key in your keyring' 'xdg-utils: open links')
+source=("$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=(SKIP)
+build() { cd "Thistle-Mail-$pkgver"; CGO_ENABLED=1 go build -trimpath -ldflags "-s -w -X main.version=$pkgver" -o thistle-mail ./cmd/thistle-mail; }
+check() { cd "Thistle-Mail-$pkgver"; go test ./internal/...; }
+package() {
+  cd "Thistle-Mail-$pkgver"
+  install -Dm755 thistle-mail "$pkgdir/usr/bin/thistle-mail"
+  install -Dm644 packaging/thistle-mail.desktop -t "$pkgdir/usr/share/applications/"
+  install -Dm644 packaging/xyz.etworks.thistle.mail.metainfo.xml -t "$pkgdir/usr/share/metainfo/"
+  install -Dm644 packaging/thistle-mail.1 -t "$pkgdir/usr/share/man/man1/"
+  install -Dm644 packaging/thistle-mail.svg -t "$pkgdir/usr/share/icons/hicolor/scalable/apps/"
+}

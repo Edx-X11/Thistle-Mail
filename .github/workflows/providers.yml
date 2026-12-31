@@ -1,0 +1,15 @@
+name: Provider list
+# Asks every mail server in the list whether it's still there
+on:
+  push: { paths: ['internal/engine/more.go', 'internal/engine/providers.go', 'tests/providers/**', '.github/workflows/providers.yml'] }
+  schedule: [{ cron: '23 5 * * 1' }]
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  ask:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: stable }
+      - run: go run ./tests/providers

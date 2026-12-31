@@ -1,0 +1,11 @@
+# The terminal side of Thistle Mail, in a container:
+#   podman run -it --rm -v thistle-mail:/mail ghcr.io/edx-x11/thistle-mail add
+FROM docker.io/library/alpine:3
+RUN apk add --no-cache ca-certificates tzdata && adduser -D -h /mail mail2 && mkdir -p /mail && chown mail2 /mail
+ARG TARGETARCH
+COPY build/container/thistle-mail-${TARGETARCH} /usr/local/bin/thistle-mail
+USER mail2
+ENV THISTLE_MAIL_FOLDER=/mail/data
+VOLUME /mail
+ENTRYPOINT ["thistle-mail"]
+CMD ["shell"]

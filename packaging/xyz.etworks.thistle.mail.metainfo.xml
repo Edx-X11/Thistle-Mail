@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>xyz.etworks.thistle.mail</id>
+  <name>Thistle Mail</name>
+  <summary>All your mail in one place, with no server in between</summary>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MPL-2.0</project_license>
+  <developer id="xyz.etworks"><name>Maddie/Matta (E_DX)</name></developer>
+  <description><p>An email app that talks straight to your mail providers. It has sealed messages, Thistle's peer-to-peer chat, feeds, moods, and rules you write in RBIScript.</p></description>
+  <launchable type="desktop-id">thistle-mail.desktop</launchable>
+  <url type="homepage">https://edx-x11.github.io/Thistle-Mail/</url>
+  <url type="bugtracker">https://github.com/Edx-X11/Thistle-Mail/issues</url>
+  <screenshots><screenshot type="default"><image>https://edx-x11.github.io/Thistle-Mail/reading.png</image></screenshot></screenshots>
+  <provides><binary>thistle-mail</binary></provides>
+  <content_rating type="oars-1.1"><content_attribute id="social-chat">intense</content_attribute></content_rating>
+  <releases><release version="0.1.0" date="2026-12-31"/></releases>
+</component>

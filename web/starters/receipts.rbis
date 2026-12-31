@@ -1,0 +1,9 @@
+// @name         Receipts
+// @description  Files receipts and invoices as read, in one folder.
+
+mail.on(:new) { |m|
+    if m.subject.lower().matches('\b(receipt|invoice|order confirmation|rechnung|quittung)\b') {
+        m.read()
+        m.move("Receipts")
+    }
+}

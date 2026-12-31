@@ -1,0 +1,8 @@
+// @name         Doorkeeper
+// @description  Mail from someone new waits in its own folder until you've written to them, or had mail from them before.
+
+mail.on(:new) { |m|
+    if !m.known and !m.newsletter {
+        m.move("New people")
+    }
+}

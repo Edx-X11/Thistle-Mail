@@ -1,0 +1,10 @@
+// @name         Mood of the hour
+// @description  Changes your mood by the clock: one for work, one for the evening. Name your own moods here.
+
+mail.on(:open) { |m|
+    if mood.hour >= 8 and mood.hour < 18 {
+        mood.use("Harbour")
+    } else {
+        mood.use("Rainy Tower")
+    }
+}

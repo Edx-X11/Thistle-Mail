@@ -1,0 +1,10 @@
+// @name         Forgot the file?
+// @description  Stops you when a message mentions an attachment and there isn't one.
+
+let hints = 'attach|enclosed|anhang|angehängt|beigefügt'
+
+mail.on(:send) { |d|
+    if d.files.is_empty() and d.text.lower().matches(hints) {
+        d.stop("You mention an attachment, but there isn't one.")
+    }
+}

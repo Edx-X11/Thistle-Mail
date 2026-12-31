@@ -1,0 +1,21 @@
+/* Code in chat: colours for the common languages, a copy button, and Run for RBIScript. (MIT) */
+'use strict';
+globalThis.ChatCode = (() => {
+  const LANGS = ['RBIScript', 'Java', 'C#', 'Python', 'JavaScript', 'Rust', 'Shell', 'Text'], WORDS = /^(?:abstract|and|as|async|await|bool|boolean|break|case|catch|char|class|const|continue|def|default|do|done|double|elif|else|end|enum|esac|except|export|extends|false|fi|final|finally|float|fn|for|foreach|from|func|function|if|impl|implements|import|in|int|interface|is|lambda|let|long|loop|match|mod|mut|namespace|new|nil|None|not|null|or|override|package|pass|private|protected|pub|public|raise|record|return|self|static|string|struct|super|switch|then|this|throw|throws|trait|true|True|False|try|unless|until|use|using|val|var|virtual|void|when|where|while|with|yield)$/;
+  const HASH = new Set(['Python', 'Shell']);
+  function paint(code, lang) {
+    const out = document.createDocumentFragment(); if (lang === 'Text') { out.append(code); return out; } const re = new RegExp(`(${HASH.has(lang) ? '#[^\\n]*' : '//[^\\n]*|/\\*[^]*?(?:\\*/|$)'})|("(?:[^"\\\\\\n]|\\\\.)*"?|'(?:[^'\\\\\\n]|\\\\.)*'?|\`[^\`]*\`?)|(\\b\\d[\\w.]*)|([A-Za-z_]\\w*)`, 'g'); let at = 0;
+    for (const m of code.matchAll(re)) { const k = m[1] ? 'c' : m[2] ? 's' : m[3] ? 'n' : WORDS.test(m[4]) ? 'k' : ''; if (!k) continue; out.append(code.slice(at, m.index)); const s = document.createElement('span'); s.className = 'c-' + k; s.textContent = m[0]; out.append(s); at = m.index + m[0].length; } out.append(code.slice(at)); return out;
+  }
+  let loading = null; const engine = () => loading ||= ['parser', 'interp'].reduce((p, f) => p.then(() => new Promise((y, n) => { const s = document.createElement('script'); s.src = `../shared/${f}.js`; s.onload = y; s.onerror = n; document.head.append(s); })), Promise.resolve()).catch(e => { loading = null; throw e; });
+  /** Runs RBIScript with nothing but the language itself: no pages, files or network. Stops after five seconds. */
+  async function run(code) {
+    if (!globalThis.RBIS || !RBIS.Interp) await engine(); const out = []; let size = 0; const say = t => { if (size < 8000) { out.push(t); size += t.length; } }, I = new RBIS.Interp({ print: t => say(String(t).replace(/\n$/, '')), error: e => say(`${e.kind}: ${e.message}${e.line ? ` (line ${e.line})` : ''}`) });
+    let late = false; const t = setTimeout(() => { late = true; I.stop(); }, 5000); try { await I.run(code); await Promise.race([I.whenIdle(), new Promise(r => setTimeout(r, 5000))]); } catch (e) { if (!late) say(`${I.wrap(e).kind}: ${I.wrap(e).message}`); } clearTimeout(t); I.stop(); if (late) say('Stopped after 5 seconds.'); return out.join('\n').slice(0, 8000) || '(it printed nothing)';
+  }
+  function block(code, lang) {
+    const d = document.createElement('div'), h = document.createElement('div'), p = document.createElement('pre'), n = document.createElement('span'), c = document.createElement('button'); d.className = 'codeblock'; h.className = 'codehead'; n.textContent = lang; p.tabIndex = 0; p.append(paint(code, lang)); c.type = 'button'; c.textContent = 'Copy'; c.onclick = async () => { try { await navigator.clipboard.writeText(code); c.textContent = 'Copied'; } catch { c.textContent = "Couldn't copy"; } setTimeout(() => { c.textContent = 'Copy'; }, 1500); }; h.append(n, c);
+    if (lang === 'RBIScript') { const r = document.createElement('button'), o = document.createElement('pre'); r.type = 'button'; r.textContent = 'Run'; o.className = 'ran'; o.hidden = true; r.onclick = async () => { r.disabled = true; o.hidden = false; o.textContent = 'Running…'; try { o.textContent = await run(code); } catch { o.textContent = "Can't run it here."; } r.disabled = false; }; h.append(r); if (/^\s*mood\.\w+/m.test(code) && typeof browser !== 'undefined' && browser.thistleHome) { r.hidden = true; const t = document.createElement('button'); t.type = 'button'; t.textContent = 'Try this mood'; t.onclick = async () => { await browser.storage.local.set({ 'mood.sent': code }); browser.tabs.create({ url: browser.runtime.getURL('mood/mood.html') }); }; h.append(t); } d.append(h, p, o); } else d.append(h, p); return d;
+  }
+  return { LANGS, paint, run, block };
+})();

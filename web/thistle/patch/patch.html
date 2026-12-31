@@ -1,0 +1,36 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Patch</title>
+<link rel="stylesheet" href="../shared/ui.css"><link rel="stylesheet" href="patch.css">
+<div id="welcome"><h1>The Patch</h1>
+<p>Chat rooms that run straight between browsers. Nobody keeps your messages.</p>
+<form id="signin" hidden><h2 id="hello"></h2>
+<label>Password<input id="inpass" type="password" autocomplete="current-password" required></label>
+<label>Code from your authenticator app<input id="incode" inputmode="text" autocomplete="one-time-code" maxlength="12" required></label>
+<button class="main">Sign in</button><button type="button" data-go="join">Go in as a guest</button><button type="button" id="forget">Remove this account</button></form>
+<form id="join"><p id="as"></p>
+<label id="nickrow">Your name<input id="nick" maxlength="20" autocomplete="off" required></label>
+<label>Room<input id="room" maxlength="33" value="#thistle" autocomplete="off" required></label>
+<div><div id="picks" aria-label="Rooms to try"></div><p id="topic">Anything at all</p></div>
+<label>Room password <span>(only for a private room)</span><input id="pass" type="password" autocomplete="off"></label>
+<div class="note"><b>Before you join</b><ul><li>People in a room can see your IP address, which shows roughly where you are.</li><li>If your networks won't let you connect directly, messages go through public relays, scrambled.</li><li>Nobody runs the open rooms. You can ignore anyone, but messages can't be taken back.</li></ul></div>
+<button class="main">Join room</button><button type="button" id="tocreate" data-go="create">Make an account</button><button type="button" id="backup" hidden>Save a backup of my account</button></form>
+<form id="create" hidden><h2>Make an account</h2><p>Keeps the same name and fingerprint each time, so friends know it's you. It lives on this device: save a backup to use it elsewhere.</p>
+<label>Name<input id="newname" maxlength="20" autocomplete="username" required></label>
+<label>Password<input id="newpass" type="password" autocomplete="new-password" required></label>
+<label>Password again<input id="newpass2" type="password" autocomplete="new-password" required></label>
+<button class="main">Next</button><button type="button" id="restore">Use a backup file</button><button type="button" data-go="join">Back</button><input id="file" type="file" accept=".json,application/json" hidden></form>
+<form id="setup" hidden><h2>Add it to your authenticator</h2><p>Scan this with Google Authenticator, Microsoft Authenticator or a similar app. On this phone already? Type the key in instead.</p>
+<div id="qr"></div><code id="secret"></code>
+<label>The 6 digits it shows<input id="newcode" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required></label>
+<div class="note"><b>Recovery codes</b><p>Write these down. Each works once if you lose your phone. Without them, or if you forget your password, nobody can get the account back.</p><code id="codes"></code></div>
+<button class="main">Finish</button><button type="button" data-go="create">Back</button></form>
+<p id="err" role="alert"></p></div>
+<div id="chat" hidden>
+<header><div id="tabs" role="tablist"></div><button id="add" title="Join another room" aria-label="Join another room">+</button></header>
+<div id="state" role="status"></div>
+<div id="watching" role="status" hidden></div>
+<div id="log" role="log" aria-live="polite" tabindex="0"></div>
+<details id="who"><summary id="count"></summary><ul id="people"></ul></details>
+<form id="send"><input id="text" maxlength="2000" autocomplete="off" placeholder="Message, or /help" aria-label="Message"><button type="button" id="code" title="Share some code">Code</button><button type="button" id="watch" title="Play the video in your open tab for everyone here" hidden>Watch</button><button class="main">Send</button></form>
+<form id="codebox" hidden><textarea id="source" rows="8" spellcheck="false" autocapitalize="off" aria-label="Code"></textarea><p id="toolong" role="alert"></p><div><select id="lang" aria-label="Language"></select><button type="button" id="nocode">Cancel</button><button class="main">Share</button></div></form>
+</div>
+<script src="../shared/qr.js"></script><script src="relay.js"></script><script src="net.js"></script><script src="account.js"></script><script src="together.js"></script><script src="weatherbot.js"></script><script src="code.js"></script><script src="patch.js"></script></html>

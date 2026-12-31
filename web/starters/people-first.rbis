@@ -1,0 +1,11 @@
+// @name         People first
+// @description  Stars mail from the people you name, and tells you what it's about.
+
+let people = ["morag@example.com", "boss@example.com"]
+
+mail.on(:new) { |m|
+    if people.contains(m.from) {
+        m.star()
+        m.notify("{m.name}: {m.subject}")
+    }
+}

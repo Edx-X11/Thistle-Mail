@@ -1,0 +1,90 @@
+.TH THISTLE-MAIL 1 "December 2026" "Thistle Mail" "User Commands"
+.SH NAME
+thistle-mail \- email in a window or a terminal, with no server in between
+.SH SYNOPSIS
+.B thistle-mail
+.RB [ \-\-browser ]
+.RB [ \-\-folder
+.IR dir ]
+.RI [ mailto:address ]
+.br
+.B thistle-mail
+.RB [ \-A
+.IR account ]
+.RB [ \-\-json ]
+.I command
+.RI [ argument ...]
+.SH DESCRIPTION
+With no command it opens the app: in its own window where GTK 3 and WebKitGTK 4.1 are installed, otherwise in a browser.
+With a command it works in the terminal. Both can be used at the same time.
+.SH COMMANDS
+.TP
+.B add
+Add an account. It asks for what it needs.
+.TP
+.B accounts
+List the accounts.
+.TP
+.BR list " [\fIfolder\fR]"
+The newest messages, numbered. \fB*\fR marks unread mail and \fB+\fR an attachment. The other commands use these numbers.
+.TP
+.BI read " number"
+Show a message and mark it read.
+.TP
+.BR save " \fInumber\fR [\fIdirectory\fR]"
+Save its attachments. Files that are there already are never replaced.
+.TP
+.BI search " words"
+Search the inbox on the server.
+.TP
+.BR send " [\fB\-s\fR \fIsubject\fR] [\fB\-c\fR \fIcc\fR] [\fB\-b\fR \fIbcc\fR] [\fB\-a\fR \fIfile\fR] \fIaddress\fR ..."
+Send what comes in on standard input.
+.TP
+.BI reply " number"
+Reply with what comes in on standard input.
+.TP
+.BR archive ", " delete ", " junk ", " star ", " unstar ", " seen ", " unseen " \fInumber\fR ..."
+Do that to one or more messages. Deleting moves to the bin; from the bin, junk or drafts it's for good.
+.TP
+.B folders
+List the folders.
+.TP
+.B unread
+Print how many unread messages are in the inbox, for a status bar.
+.TP
+.B watch
+Print a line for each new message as it arrives.
+.TP
+.B shell
+All of these at a prompt. Type
+.B help
+there.
+.SH OPTIONS
+.TP
+.BI \-A " address"
+Use one account.
+.TP
+.B \-\-json
+Print JSON for other programs (accounts, folders, list, read, search, unread, watch).
+.TP
+.BI \-\-folder " dir"
+Keep everything in another folder.
+.SH ENVIRONMENT
+.TP
+.B THISTLE_MAIL_FOLDER
+The same as \fB\-\-folder\fR.
+.SH FILES
+.I ~/.config/Thistle Mail
+holds the mail and accounts, encrypted. The key is in the desktop's keyring when
+.BR secret-tool (1)
+can reach one, otherwise in the file
+.I key
+there, readable only by you.
+.SH EXAMPLES
+.nf
+thistle-mail list
+echo "See you at eight" | thistle-mail send -s Tonight euan@example.net
+thistle-mail watch | while read -r l; do notify-send Mail "$l"; done
+.fi
+.SH BUGS
+https://github.com/Edx-X11/Thistle-Mail/issues

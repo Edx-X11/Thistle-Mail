@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- Thistle Mail: Thistle's flower growing out of an envelope. E_DX Rose colours. (MIT) -->
+  <title>Thistle Mail</title>
+  <rect x="8" y="8" width="240" height="240" rx="28" fill="#160c12"/>
+  <rect x="10" y="10" width="236" height="236" rx="26" fill="none" stroke="#4a2735" stroke-width="4"/>
+  <path d="M82 128 L54 44 L90 82 L98 34 L114 78 L128 28 L142 78 L158 34 L166 82 L202 44 L174 128Z" fill="#e7a3ad" stroke="#e7a3ad" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M104 112 L97 80 M128 112 V68 M152 112 L159 80" stroke="#c46b78" stroke-width="7" stroke-linecap="round" fill="none"/>
+  <rect x="44" y="116" width="168" height="108" rx="14" fill="#24131b" stroke="#e7a3ad" stroke-width="10"/>
+  <path d="M52 126 L128 182 L204 126" fill="none" stroke="#c46b78" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M128 208 Q106 208 95 192 Q114 190 128 208 Q142 190 161 192 Q150 208 128 208Z" fill="#8fd6a5"/>
+</svg>

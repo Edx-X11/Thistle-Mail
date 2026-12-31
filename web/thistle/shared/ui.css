@@ -1,0 +1,10 @@
+/* E_DX Rose by night, Rose Dawn by day */
+:root{color-scheme:dark light;--bg:#160c12;--deep:#0f080c;--panel:#24131b;--raised:#331a26;--line:#4a2735;--fog:#9e8c99;--dim:#b9a0a7;--ink:#f1dfe3;--bright:#fff4f6;--rose:#e7a3ad;--fill:#c46b78;--onfill:#160c12;--good:#8fd6a5;--bad:#f0a359}
+@media(prefers-color-scheme:light){:root{--bg:#fbf4f5;--deep:#efe2e5;--panel:#f5e9ec;--raised:#ecd9de;--line:#dcc0c7;--fog:#75606c;--dim:#5c4452;--ink:#3a2430;--bright:#22121a;--rose:#9e475c;--fill:#933f53;--onfill:#fff;--good:#2f6b45;--bad:#8a4b12}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input,textarea,select{font:inherit;color:inherit}
+button{background:var(--raised);border:1px solid var(--line);border-radius:8px;padding:7px 14px;cursor:pointer}button:hover{border-color:var(--rose)}
+button.main{background:var(--fill);border-color:var(--fill);color:var(--onfill);font-weight:600}
+input,textarea{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
+:focus-visible{outline:2px solid var(--rose);outline-offset:2px}a{color:var(--rose)}h1,h2{font-weight:600;line-height:1.2;color:var(--bright)}
+[hidden]{display:none!important}

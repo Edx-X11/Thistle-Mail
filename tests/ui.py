@@ -1,0 +1,121 @@
+"""Uses the real app in a real browser against the pretend provider: python3 tests/ui.py [folder for pictures]"""
+import base64, json, os, re, subprocess, sys, tempfile, time
+from playwright.sync_api import sync_playwright
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SHOTS = sys.argv[1] if len(sys.argv) > 1 else None
+ENGINE = os.environ.get('BROWSER', 'chromium')
+if SHOTS: os.makedirs(SHOTS, exist_ok=True)
+tmp = tempfile.mkdtemp()
+subprocess.check_call(['go', 'build', '-o', tmp + '/', './cmd/thistle-mail', './tests/fakemail'], cwd=ROOT)
+P = dict(stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+fake = subprocess.Popen([tmp + '/fakemail'], **P); ports = json.loads(fake.stdout.readline())
+def tell(line, answer=False):
+    fake.stdin.write(line + '\n'); fake.stdin.flush()
+    return json.loads(fake.stdout.readline()) if answer else None
+def serve(): 
+    a = subprocess.Popen([tmp + '/thistle-mail', '--serve', '--folder', tmp + '/data'], **P); return a, json.loads(a.stdout.readline())['url']
+app, url = serve()
+
+def check(ok, what):
+    print(('ok   ' if ok else 'FAIL ') + what, flush=True)
+    if not ok: check.bad += 1
+check.bad = 0
+
+with sync_playwright() as pw:
+    b = getattr(pw, ENGINE).launch()
+    c = b.new_context(viewport={'width': 1280, 'height': 800}, color_scheme='dark', accept_downloads=True)
+    asked = []; c.on('request', lambda r: asked.append(r.url))
+    p = c.new_page(); errors = []; p.on('pageerror', lambda e: errors.append(str(e))); p.on('console', lambda m: errors.append(m.text) if m.type == 'error' and 'Content Security Policy' not in m.text and 'Failed to load resource' not in m.text and 'WebSocket' not in m.text else None)
+    shot = lambda n, pg=None: SHOTS and (pg or p).screenshot(path=f'{SHOTS}/{n}.png')
+    def until(f, n=60):
+        for _ in range(n):
+            if f(): return True
+            p.wait_for_timeout(200)
+        return False
+    # nobody gets in without the key
+    check(p.request.get(url.split('?')[0]).status == 403, 'the page is shut without its key')
+    p.goto(url); p.wait_for_selector('.none h2'); check('?k=' not in p.url, 'the key leaves the address'); shot('welcome')
+    check(p.request.post(url.split('?')[0] + 'api/start', headers={'Content-Type': 'application/json', 'Host': 'evil.example'}, data='{}').status == 403, 'another host name is turned away')
+
+    # add an account
+    p.click('text=Add an account >> nth=0'); p.fill('dialog input[type=search]', 'posteo'); check(p.locator('.kinds button').count() == 2, 'providers can be searched'); shot('add')
+    p.click('.kinds >> text=another'); d = p.locator('dialog'); d.get_by_label('Your name').fill('Maddie'); d.get_by_label('Email address').fill('me@example.com'); d.locator('input[type=password]').fill('wrong')
+    for k, v in (('Incoming', ports['imap']), ('Outgoing', ports['smtp'])): d.get_by_label(k + ' server').fill('127.0.0.1'); d.get_by_label(k + ' port').fill(str(v)); d.get_by_label(k + ' security').select_option('tls')
+    d.locator('button.main').click(); p.wait_for_selector('dialog .err:has-text("refused")'); check(True, 'a wrong password is explained')
+    d.locator('input[type=password]').fill('thistle'); d.locator('button.main').click(); p.wait_for_selector('.row >> nth=6'); check(True, 'the inbox fills')
+    rows = p.locator('.row'); check('Photos from the loch' in rows.nth(0).inner_text(), 'newest first'); check(rows.filter(has_text='Hogmanay').count() == 1 and '2' in rows.filter(has_text='Hogmanay').locator('small').inner_text(), 'replies are grouped')
+    check('Привет' in rows.filter(has_text='Grüße aus Dresden').inner_text(), 'rarer character sets in names')
+    check('ticket is ready' in rows.filter(has_text='summer ticket').inner_text(), 'previews of HTML mail')
+
+    # reading, and mail that means harm
+    rows.filter(has_text='Please confirm').click(); f = p.frame_locator('.paper iframe'); f.locator('text=Dear customer').wait_for(); p.wait_for_timeout(400)
+    check(p.evaluate('window.hacked') is None and p.title() != 'hacked', 'nothing in a message runs')
+    check(f.locator('script,form,input,svg,iframe,[onerror],[onload],a[href^="javascript"]').count() == 0, 'and none of it is left')
+    n = p.locator('.note').all_inner_texts(); check(any("couldn't confirm" in x for x in n) and any('really goes to evil.example' in x for x in n) and any('different address' in x for x in n), 'three warnings on a fake bank'); shot('warning')
+    rows.filter(has_text='summer ticket').click(); f.locator('text=Ride all summer').wait_for(); p.wait_for_timeout(500)
+    check(not [u for u in asked if re.match(r'https?://[^/]*(subway|track|evil)', u)], 'opening mail asks the web for nothing' + str([u for u in asked if 'example' in u][:3])); check('1 hidden tracker removed' in p.locator('.note').last.inner_text(), 'trackers are taken out')
+    check(f.locator('a').first.get_attribute('href') == 'https://subway.example/t?id=7', 'tracking codes come off links'); shot('newsletter')
+    p.click('text=Show pictures'); p.wait_for_timeout(500); check([u for u in asked if 'subway.example/map.png' in u] and not [u for u in asked if 'track.example' in u], 'pictures load when asked, trackers never')
+    rows.filter(has_text='Grüße aus Dresden').click(); p.wait_for_selector('.body .text:has-text("Привет")'); check(True, 'rarer character sets in text')
+    rows.filter(has_text='Poster proof').click(); f.locator('img').wait_for(); check(f.locator('img').evaluate('i => i.src.startsWith("data:image/png")'), 'pictures inside the message show')
+    with p.expect_download() as dl: p.click('.files a')
+    check(dl.value.suggested_filename == 'poster-v3.pdf' and os.path.getsize(dl.value.path()) == 42000, 'attachments download whole'); shot('reading')
+    rows.filter(has_text='Come and test').click(); p.wait_for_selector('text=Open the room'); shot('invite')
+    rows.filter(has_text='Hogmanay').click(); p.wait_for_selector('.mail >> nth=1'); check(p.locator('.mail').count() == 2 and p.locator('.body .q').count() == 1, 'a conversation in one place')
+
+    # reply, with the forgotten attachment script on
+    p.click('#places >> text=Scripts'); p.click('.item:has-text("Forgot the file") >> text=Add'); p.locator('.acts input[type=checkbox]').check(); p.click('#page button:text-is("Save")'); p.wait_for_selector('.toast:has-text("running")'); shot('script')
+    p.click('#page button:text-is("Back")'); p.click('.item:has-text("Newsletters") >> text=Add'); p.locator('.acts input[type=checkbox]').check(); p.click('#page button:text-is("Save")'); p.wait_for_timeout(300)
+    p.click('#page button:text-is("Back")'); p.click('.item:has-text("Quick replies") >> text=Add'); p.locator('.acts input[type=checkbox]').check(); p.click('#page button:text-is("Save")'); p.wait_for_timeout(300); p.click('#page button:text-is("Back")'); p.wait_for_selector('h2:has-text("Ready-made")'); shot('scripts')
+    p.click('#boxes button >> nth=0'); rows.filter(has_text='Photos').click(); p.wait_for_selector('.body .text'); p.keyboard.press('r'); p.wait_for_timeout(800); print(p.locator('.toast').all_inner_texts(), errors, p.evaluate('App.current()?.subject + App.view + document.activeElement.outerHTML.slice(0,90)')) if not p.locator('#compose').count() else 0; p.wait_for_selector('#compose', timeout=3000)
+    check(p.input_value('#c-to').startswith('Mum <mum@example.org>') and p.input_value('#c-subject') == 'Re: Photos from the loch' and 'Love, Mum' in p.inner_text('#editor blockquote'), 'a reply is filled in')
+    p.locator('#editor').press_sequentially('Lovely! See the attached one.'); shot('compose'); p.click('#send'); p.wait_for_selector('dialog:has-text("Send it anyway?")'); check(True, 'an RBIScript check stops a forgotten file'); shot('forgot')
+    p.click('dialog >> text=Send anyway'); p.wait_for_selector('.toast:has-text("Sending")'); p.click('.toast >> text=Undo'); p.wait_for_selector('#compose'); check('attached one' in p.inner_text('#editor') and not tell('sent', True), 'undo brings it back unsent')
+    with p.expect_file_chooser() as fc: p.click('#compose button:text-is("Attach")')
+    fc.value.set_files({'name': 'dog.txt', 'mimeType': 'text/plain', 'buffer': b'woof'}); p.wait_for_selector('#compose .files .f'); p.click('#send'); p.wait_for_selector('.toast:has-text("Sent:")', timeout=20000)
+    out = tell('sent', True); raw = base64.b64decode(out[0]['Raw']).decode(); check(len(out) == 1 and out[0]['To'] == ['mum@example.org'] and 'In-Reply-To: <9@demo>' in raw and 'dog.txt' in raw and '> Love, Mum' in raw, 'it goes once, with its file and thread')
+
+    # sealed
+    p.keyboard.press('c'); p.wait_for_selector('#compose'); p.fill('#c-to', 'me@example.com'); p.fill('#c-subject', 'Secret'); p.locator('#editor').press_sequentially('The key is under the gnome'); p.click('#compose footer >> text=More'); p.click('text=Seal with a password'); p.fill('#sealpw', 'correct horse battery'); p.click('text=Seal it'); p.click('#send'); p.wait_for_selector('.toast:has-text("Sent: Secret")', timeout=20000)
+    raw = base64.b64decode(tell('sent', True)[1]['Raw']); check(b'gnome' not in raw and b'message.thistle' in raw, 'a sealed message gives nothing away')
+    box = json.loads(base64.b64decode(re.search(rb'base64\r?\n\r?\n([A-Za-z0-9+/=\r\n]+)', raw)[1])); p.evaluate("async ([f]) => { window.o = await Seal.open('correct horse battery', f); try { await Seal.open('wrong', f) } catch (e) { window.w = e.message } }", [json.dumps(box)]); check(p.evaluate('o.text') == 'The key is under the gnome' and 'wrong' in p.evaluate('w'), 'and opens with the right password only')
+
+    # new mail, and the newsletter script filing it
+    p.click('#boxes button >> nth=0'); tell('new Weekly digest'); 
+    for _ in range(40):
+        p.wait_for_timeout(200)
+        if tell('look Newsletters', True): break
+    check(len(tell('look Newsletters', True) or []) == 1, 'an RBIScript rule files a newsletter by itself'); check(len(tell('look INBOX', True)) == 9, 'and leaves older mail alone')
+
+    # archive, undo, delete, star, search
+    row = rows.filter(has_text='Long time no see'); row.click(); p.wait_for_selector('.body .text'); p.keyboard.press('e'); p.click('.toast:has-text("Archived") >> text=Undo'); p.wait_for_timeout(300); check(row.count() == 1 and len(tell('look Archive', True) or []) == 0, 'undoing an archive')
+    row.click(); p.wait_for_selector('.body .text'); p.keyboard.press('e'); p.wait_for_timeout(5500); check(len(tell('look Archive', True)) == 1 and row.count() == 0, 'archiving'); 
+    p.fill('#q', 'shortbread'); p.press('#q', 'Enter'); until(lambda: rows.count() == 1); check('Euan' in rows.inner_text(), 'searching on the server'); p.fill('#q', ''); p.press('#q', 'Enter'); p.wait_for_selector('.row >> nth=4')
+    p.keyboard.press('Escape'); p.click('#boxes >> text=Sent'); p.wait_for_selector('.row:has-text("To mum")'); check(rows.count() == 3, 'sent mail is filed')
+
+    # drafts
+    p.keyboard.press('c'); p.wait_for_selector('#compose'); p.fill('#c-to', 'euan@example.net'); p.fill('#c-subject', 'Half an idea'); p.keyboard.press('Escape'); p.click('text=Keep draft'); p.wait_for_selector('.toast:has-text("Drafts")'); p.click('#boxes >> text=Drafts'); p.click('.row:has-text("Half an idea")'); p.wait_for_selector('#compose'); check('euan@example.net' in p.input_value('#c-to'), 'drafts come back'); p.click('#compose >> [aria-label=Close]')
+
+    # the other places
+    p.click('#places >> text=Patch chat'); ch = p.frame_locator('#chatpage iframe'); ch.locator('#nick').fill('maddie'); ch.locator('#room').fill('#test-mail'); shot('chat-join'); ch.locator('button:has-text("Join room")').click(); ch.locator('#log >> text=You\'re in #test-mail').wait_for(); ch.locator('#code').click(); ch.locator('#source').fill('print("hi from mail")'); ch.locator('#lang').select_option('RBIScript'); ch.locator('#codebox button:has-text("Share")').click(); ch.locator('button:has-text("Run")').click(); ch.locator('.ran:has-text("hi from mail")').wait_for(); check(True, "Thistle's chat works here, and runs RBIScript"); shot('chat')
+    # Thistle's own Moods page and engine
+    p.click('#places >> text=Moods'); mo = p.frame_locator('#moodpage iframe'); mo.locator('#list >> text=Rainy Tower').click(); mo.locator('#use').click(); mo.locator('#msg:has-text("On in")').wait_for(); check('me@example.com' in mo.locator('#msg').inner_text(), "a Thistle mood, for this account"); p.wait_for_timeout(500); shot('moods')
+    fill = "getComputedStyle(document.documentElement).getPropertyValue('--fill').trim()"; check(p.evaluate(fill) == '#ff7ac0', 'the app wears its colours'); p.click('#boxes button >> nth=0'); p.wait_for_selector('.row'); p.keyboard.press('Escape'); p.wait_for_timeout(700); shot('rainy-tower'); check(p.evaluate("MoodSound.playing()") == 'rain', 'and its sound'); rows.nth(1).click(); p.wait_for_timeout(500); shot('rainy-read')
+    for name in ('The Study', 'Glen'): p.evaluate("n => Moods.use(n)", name); p.wait_for_timeout(900); shot('mood-' + name.split()[-1].lower())
+    p.evaluate("Moods.use('Rainy Tower')"); p.wait_for_timeout(500)
+    p.click('#places >> text=Scripts'); p.wait_for_selector('h1:has-text("Scripts")')
+    p.click('#places >> text=Feeds'); p.wait_for_selector('h1:has-text("Feeds")'); shot('feeds'); p.click('#places >> text=Settings'); p.wait_for_selector('h1:has-text("Settings")'); shot('settings')
+
+    # close it, open it again: everything is still there
+    app.stdin.close(); app.wait(20); app, url = serve(); p.goto(url); p.wait_for_selector('.row >> nth=4'); check(until(lambda: p.evaluate(fill) == '#ff7ac0') and p.evaluate('Scripts.all.length') == 3, 'accounts, scripts and moods survive a restart'); p.click('#places >> text=Patch chat'); ch.locator('#nick').wait_for(); p.wait_for_timeout(300); check(ch.locator('#nick').input_value() == 'maddie', 'so does your chat name')
+    p.evaluate("(async () => { for (const s of Scripts.all) { s.on = false; await Scripts.restart(s) } await Scripts.keep(); await Mood.ops['mood-use']({ id: '' }) })()"); p.wait_for_timeout(300)
+
+    # light, and on a phone
+    p.emulate_media(color_scheme='light'); p.click('#boxes button >> nth=0'); rows.filter(has_text='Poster proof').click(); f.locator('img').wait_for(); p.wait_for_timeout(300); check(p.evaluate('document.documentElement.dataset.theme') == 'dawn', 'Rose Dawn by day'); shot('dawn'); p.emulate_media(color_scheme='dark')
+    m = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, has_touch=True, color_scheme='dark', **({} if ENGINE == 'firefox' else {'is_mobile': True})).new_page(); m.on('pageerror', lambda e: errors.append('phone: ' + str(e))); m.goto(url); m.wait_for_selector('.row >> nth=4'); m.wait_for_timeout(400); shot('phone-list', m)
+    m.tap('.row:has-text("Poster proof")'); m.frame_locator('.paper iframe').locator('img').wait_for(); m.wait_for_timeout(400); shot('phone-read', m); check(m.evaluate('document.documentElement.scrollWidth') <= 390, 'nothing sticks out on a phone'); check(m.evaluate('goBack()') and m.locator('.row').first.is_visible(), "the phone's Back button")
+    m.tap('#menu'); m.wait_for_timeout(400); shot('phone-menu', m); m.evaluate('goBack()'); m.wait_for_timeout(300); m.tap('#fab'); m.wait_for_selector('#compose'); shot('phone-write', m)
+    check(not errors, 'no errors in the page' + ''.join('\n       ' + e for e in errors[:8])); b.close()
+app.stdin.close(); app.wait(20); fake.kill()
+print('All good.' if not check.bad else f'{check.bad} failed.'); sys.exit(check.bad > 0)

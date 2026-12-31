@@ -1,0 +1,318 @@
+package engine
+
+import (
+	"bytes"
+	"crypto/rand"
+	"errors"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/Edx-X11/Thistle-Mail/internal/fake"
+	"github.com/Edx-X11/Thistle-Mail/internal/imap"
+	"github.com/Edx-X11/Thistle-Mail/internal/mime"
+	"github.com/Edx-X11/Thistle-Mail/internal/store"
+)
+
+const pass = `p"a\s ß`
+
+func letter(from, subject, body string, extra ...string) []byte {
+	return []byte("From: " + from + "\nTo: me@example.com\nSubject: " + subject + "\nMessage-ID: <" + strings.ReplaceAll(subject, " ", ".") + "@x>\nDate: " + time.Now().Format(time.RFC1123Z) + "\n" + strings.Join(extra, "") + "\n" + body + "\n")
+}
+
+type rig struct {
+	t   *testing.T
+	s   *fake.Server
+	e   *Engine
+	id  string
+	dir string
+	key []byte
+	ev  chan Event
+}
+
+func (r *rig) open() {
+	st, err := store.Open(r.dir, r.key)
+	if err != nil {
+		r.t.Fatal(err)
+	}
+	if r.e, err = New(st); err != nil {
+		r.t.Fatal(err)
+	}
+	r.ev, _ = r.e.Listen()
+	r.e.Start()
+	r.t.Cleanup(r.e.Close)
+}
+
+func (r *rig) wait(kind string, ok func(any) bool) {
+	r.t.Helper()
+	end := time.After(8 * time.Second)
+	for {
+		select {
+		case e := <-r.ev:
+			if e.Type == kind && (ok == nil || ok(e.Data)) {
+				return
+			}
+		case <-end:
+			r.t.Fatalf("no %q in time", kind)
+		}
+	}
+}
+
+func setup(t *testing.T, plus bool) *rig {
+	s, err := fake.New("me@example.com", pass, plus)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(s.Close)
+	r := &rig{t: t, s: s, dir: t.TempDir(), key: make([]byte, 32)}
+	rand.Read(r.key)
+	for i, n := range []string{"First", "Second", "Third"} {
+		s.Put("INBOX", letter("Morag <morag@example.com>", n, "Hello from "+n), time.Now().Add(time.Duration(i-5)*time.Minute))
+	}
+	r.open()
+	a, err := r.e.Add(Account{Provider: "other", Name: "Me", Email: "me@example.com", Pass: pass, Sign: "password", IMAP: imap.Server{Host: "127.0.0.1", Port: s.IMAP, Security: "tls"}, SMTP: imap.Server{Host: "127.0.0.1", Port: s.SMTP, Security: "tls"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a.Pass != "" {
+		t.Fatal("the password came back out")
+	}
+	r.id = a.ID
+	r.wait("mail", nil)
+	return r
+}
+
+func (r *rig) list(folder string) []Head {
+	r.t.Helper()
+	l, err := r.e.List(r.id, folder, 60, false)
+	if err != nil {
+		r.t.Fatal(err)
+	}
+	return l.Heads
+}
+
+func both(t *testing.T, f func(*testing.T, *rig)) {
+	t.Run("modern", func(t *testing.T) { f(t, setup(t, true)) })
+	t.Run("plain", func(t *testing.T) { f(t, setup(t, false)) })
+}
+
+func TestMailbox(t *testing.T) {
+	both(t, func(t *testing.T, r *rig) {
+		l := r.list("INBOX")
+		if len(l) != 3 || l[0].Subject != "Third" || l[0].Preview != "Hello from Third" || l[0].Seen {
+			t.Fatalf("%+v", l)
+		}
+		if err := r.e.Mark(r.id, "INBOX", []uint32{l[0].UID}, "seen", true); err != nil {
+			t.Fatal(err)
+		}
+		if !r.list("INBOX")[0].Seen {
+			t.Fatal("not marked")
+		}
+		if to, err := r.e.Move(r.id, "INBOX", []uint32{l[1].UID}, "", "archive"); err != nil || to != "Archive" {
+			t.Fatal(to, err)
+		}
+		if good, err := r.e.Delete(r.id, "INBOX", []uint32{l[2].UID}); err != nil || good {
+			t.Fatal(good, err)
+		}
+		if a, b := r.list("Archive"), r.list("Trash"); len(a) != 1 || a[0].Subject != "Second" || len(b) != 1 {
+			t.Fatal(a, b)
+		} else if good, err := r.e.Delete(r.id, "Trash", []uint32{b[0].UID}); err != nil || !good {
+			t.Fatal(good, err)
+		}
+		if err := r.e.Create(r.id, "Öl & Gas"); err != nil {
+			t.Fatal(err)
+		}
+		fs, err := r.e.Folders(r.id, true)
+		if err != nil || fs[len(fs)-1].Title != "Öl & Gas" || fs[len(fs)-2].Title != "Föhr" {
+			t.Fatal(fs, err)
+		}
+		if h, err := r.e.Search(r.id, "INBOX", "hello from THIRD"); err != nil || len(h) != 1 {
+			t.Fatal(h, err)
+		}
+		if h, err := r.e.Search(r.id, "INBOX", "Übung"); err != nil || len(h) != 0 {
+			t.Fatal(h, err)
+		}
+		n, err := r.e.Unread(r.id, []string{"INBOX", "Archive", "Nowhere"})
+		if err != nil || n["Archive"] != 1 || n["INBOX"] != 0 {
+			t.Fatal(n, err)
+		}
+	})
+}
+
+func TestNewMailArrives(t *testing.T) {
+	r := setup(t, true)
+	time.Sleep(200 * time.Millisecond)
+	r.s.Put("INBOX", letter("news@example.com", "Fresh", "Just in"), time.Now())
+	r.wait("mail", func(d any) bool {
+		h := d.(map[string]any)["new"].([]Head)
+		return len(h) == 1 && h[0].Subject == "Fresh"
+	})
+	r.s.Put("INBOX", letter("news@example.com", "Again", "And again"), time.Now())
+	r.wait("mail", func(d any) bool { return len(d.(map[string]any)["new"].([]Head)) == 1 })
+}
+
+func TestSend(t *testing.T) {
+	r := setup(t, true)
+	d := mime.Draft{To: []mime.Address{{Name: "Morag", Email: "morag@example.com"}}, Bcc: []mime.Address{{Email: "quiet@example.com"}}, Subject: "Reply", Text: "Aye\n.\nright", Files: []mime.File{{Name: "a.txt", Data: []byte("x")}}}
+	reply := r.list("INBOX")[0]
+	if _, err := r.e.Send(Outgoing{Account: r.id, Draft: d, Reply: &Place{"INBOX", reply.UID}}); err != nil {
+		t.Fatal(err)
+	}
+	r.wait("sent", nil)
+	out := r.s.Outgoing()
+	if len(out) != 1 || len(out[0].To) != 2 || bytes.Contains(out[0].Raw, []byte("quiet@")) {
+		t.Fatalf("%+v", out)
+	}
+	if m := mime.Read(out[0].Raw); strings.ReplaceAll(m.Text, "\r\n", "\n") != d.Text || m.From[0].Name != "Me" {
+		t.Fatalf("%+v", m)
+	}
+	time.Sleep(500 * time.Millisecond)
+	if len(r.s.Look("Sent")) != 1 || !r.list("INBOX")[0].Answered {
+		t.Fatal("not filed in Sent, or not marked as answered")
+	}
+
+	// Taken back in time
+	o, err := r.e.Send(Outgoing{Account: r.id, Draft: d, At: time.Now().Add(time.Minute)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b, err := r.e.Cancel(o.ID); err != nil || string(b.Draft.Files[0].Data) != "x" || len(r.e.Outbox()) != 0 {
+		t.Fatal(b, err)
+	}
+
+	// A plain no isn't tried again; "later" is
+	r.s.FailSMTP = "554 No thanks"
+	r.e.Send(Outgoing{Account: r.id, Draft: d})
+	r.wait("failed", nil)
+	if b := r.e.Outbox(); b[0].State != "failed" || !strings.Contains(b[0].Error, "No thanks") {
+		t.Fatalf("%+v", b)
+	}
+	r.e.Cancel(r.e.Outbox()[0].ID)
+	r.s.FailSMTP = "451 Try later"
+	r.e.Send(Outgoing{Account: r.id, Draft: d})
+	time.Sleep(700 * time.Millisecond)
+	if b := r.e.Outbox(); len(b) != 1 || b[0].State != "waiting" || b[0].Tries != 1 {
+		t.Fatalf("%+v", b)
+	}
+	if len(r.s.Outgoing()) != 1 {
+		t.Fatal("sent more than it should have")
+	}
+}
+
+func TestHalfSentIsNeverSentAgain(t *testing.T) {
+	r := setup(t, true)
+	o, _ := r.e.Send(Outgoing{Account: r.id, Draft: mime.Draft{To: []mime.Address{{Email: "a@example.com"}}, Text: "x"}, At: time.Now().Add(time.Hour)})
+	r.e.mu.Lock()
+	r.e.outbox[0].State = "sending" // as if the power went just then
+	r.e.st.Put("outbox", r.e.outbox)
+	r.e.mu.Unlock()
+	r.e.Close()
+	r.open()
+	if b := r.e.Outbox(); len(b) != 1 || b[0].ID != o.ID || b[0].State != "failed" {
+		t.Fatalf("%+v", b)
+	}
+	time.Sleep(300 * time.Millisecond)
+	if len(r.s.Outgoing()) != 0 {
+		t.Fatal("it went")
+	}
+}
+
+func TestDrafts(t *testing.T) {
+	r := setup(t, true)
+	p, err := r.e.SaveDraft(r.id, mime.Draft{To: []mime.Address{{Email: "half@"}}, Subject: "One", Bcc: []mime.Address{{Email: "b@example.com"}}}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = r.e.SaveDraft(r.id, mime.Draft{Subject: "Two"}, p); err != nil {
+		t.Fatal(err)
+	}
+	if l := r.list("Drafts"); len(l) != 1 || l[0].Subject != "Two" {
+		t.Fatalf("%+v", l)
+	}
+}
+
+func TestWrongPassword(t *testing.T) {
+	r := setup(t, true)
+	a, _ := r.e.account(r.id)
+	a.ID, a.Email, a.User, a.Pass = "", "other@example.com", "", "nope"
+	if _, err := r.e.Add(*a); !errors.Is(err, imap.ErrAuth) {
+		t.Fatal(err)
+	}
+	b, _ := r.e.account(r.id)
+	b.Pass, b.IMAP.Host = "", "localhost"
+	if x, err := r.e.Add(*b); err == nil {
+		t.Fatalf("a saved password was sent to another server: %+v", x)
+	}
+}
+
+func TestPinnedCertificate(t *testing.T) {
+	r := setup(t, true)
+	a, _ := r.e.account(r.id)
+	if a.IMAP.Pin == "" {
+		t.Fatal("nothing was remembered")
+	}
+	a.IMAP.Pin = strings.Repeat("0", 64)
+	if _, err := r.e.dial(r.e.life, a); err == nil || !strings.Contains(err.Error(), "different certificate") {
+		t.Fatal(err)
+	}
+}
+
+// Nothing readable may end up on the disk: not the mail, not the password, not a name.
+func TestDiskIsEncrypted(t *testing.T) {
+	r := setup(t, true)
+	if _, err := r.e.Message(r.id, "INBOX", r.list("INBOX")[0].UID); err != nil {
+		t.Fatal(err)
+	}
+	n := 0
+	filepath.Walk(r.dir, func(p string, i os.FileInfo, _ error) error {
+		if i.IsDir() {
+			return nil
+		}
+		n++
+		b, _ := os.ReadFile(p)
+		for _, w := range []string{"Morag", "morag", "Hello", "example.com", "INBOX", pass} {
+			if bytes.Contains(b, []byte(w)) || strings.Contains(p, "INBOX") {
+				t.Errorf("%q can be read in %s", w, p)
+			}
+		}
+		return nil
+	})
+	if n < 3 {
+		t.Fatal("too few files to mean anything", n)
+	}
+	if _, err := store.Open(r.dir, r.key[:31]); err == nil {
+		t.Fatal("a short key was taken")
+	}
+	other, _ := store.Open(r.dir, make([]byte, 32))
+	if _, err := other.Read("accounts"); err == nil {
+		t.Fatal("another key opened it")
+	}
+}
+
+func TestServerGoesAwayAndComesBack(t *testing.T) {
+	r := setup(t, true)
+	r.e.mu.Lock()
+	l := r.e.lines[r.id]
+	r.e.mu.Unlock()
+	if l != nil {
+		l.drop()
+	}
+	if n := len(r.list("INBOX")); n != 3 {
+		t.Fatal(n)
+	}
+	r.e.lines[r.id].drop()
+	if n := len(r.list("INBOX")); n != 3 {
+		t.Fatal(n)
+	}
+}
+
+func TestPrivateAddressesStayShut(t *testing.T) {
+	r := setup(t, true)
+	for _, u := range []string{"http://127.0.0.1:80/", "http://[::1]/", "http://192.168.0.1/", "http://169.254.169.254/latest", "file:///etc/passwd", "http://localhost/"} {
+		if _, _, _, err := r.e.Fetch(t.Context(), u); err == nil || strings.Contains(err.Error(), "refused") {
+			t.Errorf("%s: %v", u, err)
+		}
+	}
+}

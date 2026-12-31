@@ -1,0 +1,60 @@
+// A pretend mail provider with a few messages in it, for trying the app and taking its pictures.
+//
+//	go run ./tests/fakemail        then add me@example.com, password "thistle", with the servers it prints
+package main
+
+import (
+	"bufio"
+	"encoding/base64"
+	"encoding/json"
+	"fmt"
+	"os"
+	"strings"
+	"time"
+
+	"github.com/Edx-X11/Thistle-Mail/internal/fake"
+)
+
+const dot = "iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAYAAACNMs+9AAAAFUlEQVR42mNkYPhfz0AEYBxVSF+FABJADveWkH6oAAAAAElFTkSuQmCC"
+
+func main() {
+	s, err := fake.New("me@example.com", "thistle", true)
+	if err != nil {
+		panic(err)
+	}
+	now := time.Now()
+	n := 0
+	put := func(box string, ago time.Duration, from, subject, rest string, flags ...string) {
+		n++
+		t := now.Add(-ago)
+		s.Put(box, []byte(fmt.Sprintf("From: %s\nTo: Maddie <me@example.com>\nSubject: %s\nMessage-ID: <%d@demo>\nDate: %s\n%s", from, subject, n, t.Format(time.RFC1123Z), rest)), t, flags...)
+	}
+	seen := `\Seen`
+	put("INBOX", 70*24*time.Hour, "Old Friend <old@example.org>", "Long time no see", "\nRemember me?\n", seen)
+	put("INBOX", 50*time.Hour, "Glasgow Subway <news@subway.example>", "Your summer ticket", "List-ID: Tickets <t.subway.example>\nList-Unsubscribe: <https://subway.example/out>\nContent-Type: text/html; charset=utf-8\n\n<html><head><style>h1{color:#c46b00}</style></head><body><h1>Ride all summer</h1><p>Hello! Your ticket is ready. <a href=\"https://subway.example/t?utm_source=mail&id=7\">See it</a></p><img src=\"https://subway.example/map.png\" width=400 height=200 alt=\"Map\"><img src=\"https://track.example/p.gif\" width=1 height=1></body></html>\n")
+	put("INBOX", 30*time.Hour, "Morag MacLeod <morag@example.com>", "Hogmanay at ours?", "\nHi Maddie,\n\nWe're having people round on the 31st. Bring that playlist!\n\nMorag\n", seen)
+	put("INBOX", 28*time.Hour, "Euan <euan@example.net>", "Re: Hogmanay at ours?", "In-Reply-To: <3@demo>\nReferences: <3@demo>\n\nI'll bring shortbread. https://example.net/shortbread\n\n> Bring that playlist!\n", `\Flagged`, seen)
+	put("INBOX", 9*time.Hour, "=?koi8-r?B?8NLJ18XU?= <priv@example.ru>", "=?utf-8?Q?Gr=C3=BC=C3=9Fe_aus_Dresden?=", "Content-Type: text/plain; charset=koi8-r\nContent-Transfer-Encoding: base64\n\n8NLJ18XU\n")
+	put("INBOX", 5*time.Hour, "Secure Bank <alerts@bank-login.example>", "Please confirm your details", "Authentication-Results: mx.example.com; dmarc=fail header.from=bank.example\nReply-To: help@elsewhere.example\nContent-Type: text/html\n\n<p>Dear customer, sign in at <a href=\"https://evil.example/login\">www.bank.example</a> today.</p><script>parent.hacked=1;document.title='hacked'</script><img src=x onerror=\"parent.hacked=1\"><form action=\"https://evil.example\"><input name=pw></form><svg onload=\"parent.hacked=1\"></svg><iframe src=\"https://evil.example\"></iframe><a href=\"javascript:parent.hacked=1\">click</a><div style=\"position:fixed;top:0;background:url(https://evil.example/x)\">x</div>\n")
+	put("INBOX", 3*time.Hour, "Studio North <hello@studionorth.example>", "Poster proof, version 3", "Content-Type: multipart/mixed; boundary=m\n\n--m\nContent-Type: multipart/related; boundary=r\n\n--r\nContent-Type: text/html; charset=utf-8\n\n<p>Hi Maddie, here's the third proof. We made the thistle bigger, as you asked.</p><p><img src=\"cid:pic\" width=60 height=60 alt=\"Preview\"></p>\n--r\nContent-Type: image/png; name=\"pic.png\"\nContent-ID: <pic>\nContent-Disposition: inline\nContent-Transfer-Encoding: base64\n\n"+dot+"\n--r--\n--m\nContent-Type: application/pdf; name=\"poster-v3.pdf\"\nContent-Disposition: attachment; filename=\"poster-v3.pdf\"\nContent-Transfer-Encoding: base64\n\n"+base64.StdEncoding.EncodeToString([]byte(strings.Repeat("%PDF-1.4 demo ", 3000)))+"\n--m--\n")
+	put("INBOX", 40*time.Minute, "Kirsty <kirsty@example.com>", "Come and test the new room", "X-Thistle-Patch: #coding\n\nWe're trying the new build tonight, come and break it.\n\nCome and chat: #coding in the Patch.\n")
+	put("INBOX", 12*time.Minute, "Mum <mum@example.org>", "Photos from the loch", "\nFinally got them off the camera. The one with the dog is my favourite. Ring me at the weekend?\n\nLove, Mum\n")
+	put("Sent", 20*time.Hour, "Maddie <me@example.com>", "Re: Hogmanay at ours?", "\nCount me in!\n", seen)
+	b, _ := json.Marshal(map[string]int{"imap": s.IMAP, "smtp": s.SMTP})
+	fmt.Println(string(b))
+	in := bufio.NewScanner(os.Stdin)
+	for in.Scan() { // each line: "new Subject" puts a message in, "sent" shows what was sent, "look Folder" what's in one
+		c, rest, _ := strings.Cut(in.Text(), " ")
+		switch c {
+		case "new":
+			now = time.Now()
+			put("INBOX", 0, "News <news@list.example>", rest, "List-ID: <news.list.example>\n\nHello "+rest+"\n")
+		case "sent":
+			b, _ := json.Marshal(s.Outgoing())
+			fmt.Println(string(b))
+		case "look":
+			b, _ := json.Marshal(s.Look(rest))
+			fmt.Println(string(b))
+		}
+	}
+}

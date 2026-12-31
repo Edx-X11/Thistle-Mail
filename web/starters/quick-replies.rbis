@@ -1,0 +1,22 @@
+// @name         Quick replies
+// @description  Your own buttons and keys for things you write all the time.
+
+mail.command("Thanks!", key: "alt+t") { |m|
+    if m != null { m.reply("Thanks, got it!") }
+}
+
+mail.command("Busy this week", key: "alt+b") { |m|
+    if m != null { m.reply("Thanks for this. I'm busy this week, so I'll get back to you on Monday.") }
+}
+
+// Tidies what's on the screen: everything older than a month that you've read
+mail.command("Archive old, read mail") { |m|
+    var n = 0
+    for x in mail.shown {
+        if !x.unread and !x.starred and x.age > 30.days {
+            x.archive()
+            n += 1
+        }
+    }
+    mail.toast("Archived {n}")
+}

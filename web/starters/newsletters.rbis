@@ -1,0 +1,12 @@
+// @name         Newsletters
+// @description  Moves newsletters and mailing lists out of the inbox, into their own folder.
+
+// Add addresses here for the ones you want to keep seeing
+let keep = ["editor@example.com"]
+
+mail.on(:new) { |m|
+    if m.newsletter and !keep.contains(m.from) {
+        m.move("Newsletters")
+        print("Moved: {m.subject}")
+    }
+}
