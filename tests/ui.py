@@ -72,6 +72,11 @@ with sync_playwright() as pw:
     rows.filter(has_text='Come and test').click(); p.wait_for_selector('text=Open the room'); shot('invite')
     p.wait_for_timeout(1200); rows.filter(has_text='Hogmanay').click(); p.wait_for_selector('.mail >> nth=2'); check(until(lambda: p.locator('.mail').count() == 3 and p.locator('.body .q').count() == 1 and 'Count me in' in p.inner_text('#read')), 'a conversation in one place, your own replies too')
 
+    # attachments of other kinds
+    rows.filter(has_text='Fwd: Your room').click(); p.wait_for_selector('.files .pic img'); check(until(lambda: p.locator('.files .pic img').evaluate('i => i.naturalWidth') > 0), 'pictures have a preview'); shot('attached'); p.click('.files .pic'); p.wait_for_selector('dialog >> text=view.png'); p.keyboard.press('Escape')
+    p.click('.files >> text=message.eml'); d = p.locator('dialog'); d.locator('text=Glen Hotel').wait_for(); check(p.frame_locator('dialog iframe').locator('text=two nights').count() == 1 and p.evaluate('window.hacked') is None and until(lambda: d.locator('.pic img').evaluate('i => i.naturalWidth') > 0), 'a message inside a message opens, with its own files'); shot('within'); p.keyboard.press('Escape'); until(lambda: p.locator('dialog').count() == 0)
+    rows.filter(has_text='Secret plans').click(); p.wait_for_selector('.note:has-text("OpenPGP")'); check(True, "mail it can't open says so")
+
     # reply, with the forgotten attachment script on
     p.click('#places >> text=Scripts'); p.click('.item:has-text("Forgot the file") >> text=Add'); p.locator('.acts input[type=checkbox]').check(); p.click('#page button:text-is("Save")'); p.wait_for_selector('.toast:has-text("running")'); shot('script')
     p.click('#page button:text-is("Back")'); p.click('.item:has-text("Newsletters") >> text=Add'); p.locator('.acts input[type=checkbox]').check(); p.click('#page button:text-is("Save")'); p.wait_for_timeout(300)
@@ -82,7 +87,7 @@ with sync_playwright() as pw:
     p.click('dialog >> text=Send anyway'); p.wait_for_selector('.toast:has-text("Sending")'); p.click('.toast >> text=Undo'); p.wait_for_selector('#compose'); check('attached one' in p.inner_text('#editor') and not tell('sent', True), 'undo brings it back unsent')
     with p.expect_file_chooser() as fc: p.click('#compose button:text-is("Attach")')
     fc.value.set_files({'name': 'dog.txt', 'mimeType': 'text/plain', 'buffer': b'woof'}); p.wait_for_selector('#compose .files .f'); p.click('#send'); p.wait_for_selector('.toast:has-text("Sent:")', timeout=20000)
-    out = tell('sent', True); raw = base64.b64decode(out[0]['Raw']).decode(); check(len(out) == 1 and out[0]['To'] == ['mum@example.org'] and 'In-Reply-To: <10@demo>' in raw and 'dog.txt' in raw and '> Love, Mum' in raw, 'it goes once, with its file and thread')
+    out = tell('sent', True); raw = base64.b64decode(out[0]['Raw']).decode(); check(len(out) == 1 and out[0]['To'] == ['mum@example.org'] and 'In-Reply-To: <12@demo>' in raw and 'dog.txt' in raw and '> Love, Mum' in raw, 'it goes once, with its file and thread')
 
     # sealed
     p.keyboard.press('c'); p.wait_for_selector('#compose'); p.fill('#c-to', 'me@example.com'); p.fill('#c-subject', 'Secret'); p.locator('#editor').press_sequentially('The key is under the gnome'); p.click('#compose footer >> text=More'); p.click('text=Seal with a password'); p.fill('#sealpw', 'correct horse battery'); p.click('text=Seal it'); p.click('#send'); p.wait_for_selector('.toast:has-text("Sent: Secret")', timeout=20000)
@@ -94,12 +99,12 @@ with sync_playwright() as pw:
     for _ in range(40):
         p.wait_for_timeout(200)
         if tell('look Newsletters', True): break
-    check(len(tell('look Newsletters', True) or []) == 1, 'an RBIScript rule files a newsletter by itself'); check(len(tell('look INBOX', True)) == 10, 'and leaves older mail alone')
+    check(len(tell('look Newsletters', True) or []) == 1, 'an RBIScript rule files a newsletter by itself'); check(len(tell('look INBOX', True)) == 12, 'and leaves older mail alone')
 
     # archive, undo, delete, star, search
     row = rows.filter(has_text='Long time no see'); row.click(); p.wait_for_selector('.body .text'); p.click('#again'); p.wait_for_timeout(500); p.keyboard.press('e'); p.click('.toast:has-text("Archived") >> text=Undo'); p.wait_for_timeout(300); check(row.count() == 1 and len(tell('look Archive', True) or []) == 0, 'undoing an archive')
     row.click(); p.wait_for_selector('.body .text'); p.keyboard.press('e'); p.wait_for_timeout(5500); check(len(tell('look Archive', True)) == 1 and row.count() == 0, 'archiving'); 
-    p.fill('#q', 'shortbread'); p.press('#q', 'Enter'); until(lambda: rows.count() == 1); check('Euan' in rows.inner_text(), 'searching on the server'); p.fill('#q', '"count me in"'); p.press('#q', 'Enter'); p.wait_for_selector('h2:has-text("Nothing found")'); p.click('text=Look in every folder'); check(until(lambda: rows.count() == 1) and 'Sent' in rows.inner_text(), 'and in every folder'); p.fill('#q', 'has:file'); p.press('#q', 'Enter'); check(until(lambda: rows.count() == 1 and 'Poster' in rows.inner_text()), 'by what a message has'); p.click('#tips'); shot('tips'); p.click('dialog >> text=is:unread >> nth=0'); check(p.input_value('#q') == 'has:file is:unread', 'the tips fill it in'); p.fill('#q', ''); p.press('#q', 'Enter'); p.wait_for_selector('.row >> nth=4')
+    p.fill('#q', 'shortbread'); p.press('#q', 'Enter'); until(lambda: rows.count() == 1); check('Euan' in rows.inner_text(), 'searching on the server'); p.fill('#q', '"count me in"'); p.press('#q', 'Enter'); p.wait_for_selector('h2:has-text("Nothing found")'); p.click('text=Look in every folder'); check(until(lambda: rows.count() == 1) and 'Sent' in rows.inner_text(), 'and in every folder'); p.fill('#q', 'has:file from:studio'); p.press('#q', 'Enter'); check(until(lambda: rows.count() == 1 and 'Poster' in rows.inner_text()), 'by what a message has'); p.click('#tips'); shot('tips'); p.click('dialog >> text=is:unread >> nth=0'); check(p.input_value('#q') == 'has:file from:studio is:unread', 'the tips fill it in'); p.fill('#q', ''); p.press('#q', 'Enter'); p.wait_for_selector('.row >> nth=4')
     p.keyboard.press('Escape'); p.click('#boxes >> text=Sent'); p.wait_for_selector('.row:has-text("To mum")'); check(rows.count() == 3, 'sent mail is filed')
 
     # drafts

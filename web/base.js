@@ -16,7 +16,7 @@ async function api(name, body = {}, opt = {}) {
   const j = await r.json().catch(() => null); if (!r.ok) throw new Error(j?.error || 'Something went wrong.'); return j;
 }
 const load = async (key, or) => (await api('load', { key })) ?? or, save = (key, value) => api('save', { key, value });
-const fileUrl = (m, i, show) => '/api/file?' + new URLSearchParams({ account: m.account, folder: m.folder, uid: m.uid, i, ...(show ? { show: 1 } : {}) });
+const fileUrl = (m, i, show) => '/api/file?' + new URLSearchParams({ account: m.account, folder: m.folder, uid: m.uid, i, ...(m.inside ? { inside: m.inside.join() } : {}), ...(show ? { show: 1 } : {}) });
 
 function toast(text, action, ms = 5000) {
   let t; const done = new Promise(res => { const off = v => { clearTimeout(t); d.remove(); res(v); }, d = h('div', { class: 'toast' }, h('span', {}, text), action && h('button', { onclick: () => off(true) }, action)); $('toasts').append(d); while ($('toasts').children.length > 4) $('toasts').firstChild.remove(); t = setTimeout(() => off(false), ms); }); return done;

@@ -9,6 +9,7 @@ import (
 	"net/mail"
 	"net/url"
 	"path"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"time"
@@ -269,6 +270,7 @@ type Message struct {
 	RawText     *Raw      `json:"rawText,omitempty"`
 	RawHTML     *Raw      `json:"rawHtml,omitempty"`
 	Parts       []Part    `json:"parts"`
+	Locked      string    `json:"locked,omitempty"` // encrypted in a way we can't open: "OpenPGP" or "S/MIME"
 	pieces      int
 }
 
@@ -284,6 +286,9 @@ func Read(b []byte) *Message {
 	}
 	m.OneClick = strings.EqualFold(strings.TrimSpace(h.Get("List-Unsubscribe-Post")), "List-Unsubscribe=One-Click")
 	m.walk(h, body, 0, false)
+	if m.Locked == "" && strings.HasPrefix(strings.TrimSpace(m.Text), "-----BEGIN PGP MESSAGE-----") {
+		m.Locked = "OpenPGP"
+	}
 	return m
 }
 
@@ -326,6 +331,13 @@ func (m *Message) walk(h Header, body []byte, depth int, digest bool) {
 	if kind == "" || !strings.Contains(kind, "/") {
 		if kind = "text/plain"; digest {
 			kind = "message/rfc822"
+		}
+	}
+	if kind == "multipart/encrypted" {
+		m.Locked = "OpenPGP"
+	} else if strings.HasSuffix(kind, "/pkcs7-mime") || strings.HasSuffix(kind, "/x-pkcs7-mime") {
+		if !strings.EqualFold(ps["smime-type"], "signed-data") {
+			m.Locked = "S/MIME"
 		}
 	}
 	if strings.HasPrefix(kind, "multipart/") && ps["boundary"] != "" && depth < 20 {
@@ -383,6 +395,18 @@ func (m *Message) walk(h Header, body []byte, depth int, digest bool) {
 			if e, _ := stdmime.ExtensionsByType(kind); len(e) > 0 {
 				name += e[0]
 			}
+		}
+	}
+	if kind == "application/ms-tnef" || kind == "application/vnd.ms-tnef" || strings.EqualFold(name, "winmail.dat") {
+		if in := tnef(data); len(in) > 0 {
+			for _, p := range in {
+				p.Index = len(m.Parts)
+				if t := stdmime.TypeByExtension(strings.ToLower(filepath.Ext(p.Name))); t != "" {
+					p.Type, _ = params(t)
+				}
+				m.Parts = append(m.Parts, p)
+			}
+			return
 		}
 	}
 	m.Parts = append(m.Parts, Part{Index: len(m.Parts), Name: name, Type: kind, Size: len(data), CID: strings.Trim(h.Get("Content-ID"), "<> "), Inline: disp != "attachment" && h.Get("Content-ID") != "" && strings.HasPrefix(kind, "image/"), data: data})

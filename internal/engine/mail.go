@@ -463,18 +463,32 @@ func (e *Engine) Ready(ctx context.Context, id, folder string, n int) (int, erro
 	return got, nil
 }
 
-func (e *Engine) Message(id, folder string, uid uint32) (*mime.Message, error) {
-	b, err := e.raw(id, folder, uid)
+// Message gives a message, or with inside the message attached to it, or the one attached to that.
+func (e *Engine) Message(id, folder string, uid uint32, inside ...int) (*mime.Message, error) {
+	b, err := e.Raw(id, folder, uid, inside...)
 	if err != nil {
 		return nil, err
 	}
 	return mime.Read(b), nil
 }
 
-func (e *Engine) Raw(id, folder string, uid uint32) ([]byte, error) { return e.raw(id, folder, uid) }
+func (e *Engine) Raw(id, folder string, uid uint32, inside ...int) ([]byte, error) {
+	b, err := e.raw(id, folder, uid)
+	if err != nil || len(inside) == 0 {
+		return b, err
+	}
+	for _, i := range inside[:old.Min(len(inside), 10)] {
+		m := mime.Read(b)
+		if i < 0 || i >= len(m.Parts) {
+			return nil, errors.New("that attachment isn't there")
+		}
+		b = m.Parts[i].Data()
+	}
+	return b, nil
+}
 
-func (e *Engine) Part(id, folder string, uid uint32, i int) (*mime.Part, error) {
-	m, err := e.Message(id, folder, uid)
+func (e *Engine) Part(id, folder string, uid uint32, i int, inside ...int) (*mime.Part, error) {
+	m, err := e.Message(id, folder, uid, inside...)
 	if err != nil {
 		return nil, err
 	}

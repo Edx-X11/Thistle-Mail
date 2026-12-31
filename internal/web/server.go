@@ -286,10 +286,16 @@ var viewable = map[string]bool{"image/png": true, "image/jpeg": true, "image/gif
 func (s *Server) file(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	uid, _ := strconv.ParseUint(q.Get("uid"), 10, 32)
+	var inside []int
+	for _, x := range strings.Split(q.Get("inside"), ",") {
+		if i, err := strconv.Atoi(x); err == nil {
+			inside = append(inside, i)
+		}
+	}
 	var b []byte
 	var name, kind string
 	if q.Get("raw") != "" {
-		x, err := s.E.Raw(q.Get("account"), q.Get("folder"), uint32(uid))
+		x, err := s.E.Raw(q.Get("account"), q.Get("folder"), uint32(uid), inside...)
 		if err != nil {
 			http.Error(w, sentence(err.Error()), http.StatusNotFound)
 			return
@@ -300,7 +306,7 @@ func (s *Server) file(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			i = -1
 		}
-		p, err := s.E.Part(q.Get("account"), q.Get("folder"), uint32(uid), i)
+		p, err := s.E.Part(q.Get("account"), q.Get("folder"), uint32(uid), i, inside...)
 		if err != nil {
 			http.Error(w, sentence(err.Error()), http.StatusNotFound)
 			return
@@ -336,6 +342,7 @@ type request struct {
 	Folders  []string         `json:"folders"`
 	UID      uint32           `json:"uid"`
 	UIDs     []uint32         `json:"uids"`
+	Inside   []int            `json:"inside"`
 	N        uint32           `json:"n"`
 	Saved    bool             `json:"saved"`
 	Fresh    bool             `json:"fresh"`
@@ -437,7 +444,7 @@ func (s *Server) Do(ctx context.Context, name string, body io.Reader) (any, erro
 		n, err := e.Ready(ctx, q.Account, q.Folder, int(q.N))
 		return map[string]int{"n": n}, err
 	case "message":
-		return e.Message(q.Account, q.Folder, q.UID)
+		return e.Message(q.Account, q.Folder, q.UID, q.Inside...)
 	case "pages": // how many pages are open, for tests
 		s.mu.Lock()
 		defer s.mu.Unlock()
