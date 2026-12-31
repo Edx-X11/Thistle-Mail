@@ -1,5 +1,5 @@
 """Uses the real app in a real browser against the pretend provider: python3 tests/ui.py [folder for pictures]"""
-import base64, json, os, re, subprocess, sys, tempfile, time, urllib.parse
+import base64, email, email.policy, json, os, re, subprocess, sys, tempfile, time, urllib.parse
 from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -117,7 +117,7 @@ with sync_playwright() as pw:
     with p.expect_download() as dl: p.click('.invite >> text=Save for your calendar')
     check(dl.value.suggested_filename .endswith('.ics'), 'it saves for a calendar')
     p.click('#write'); p.fill('#c-to', 'euan@example.net'); p.fill('#c-subject', 'Tea'); p.click('#compose >> text=More'); p.click('text=Ask people to something'); d = p.locator('dialog').last; d.get_by_label('Where').fill('Kelvingrove'); shot('ask'); d.locator('text=Add it').click(); p.wait_for_selector('#compose .note:has-text("Kelvingrove")'); p.click('#send'); p.wait_for_selector('.toast:has-text("Sent: Tea")', timeout=20000)
-    raw = base64.b64decode(tell('sent', True)[-1]['Raw']).decode(); check('method=REQUEST' in raw and 'LOCATION:Kelvingrove' in raw and 'Kelvingrove' in raw.split('text/calendar')[0], 'and you can ask people to something')
+    raw = base64.b64decode(tell('sent', True)[-1]['Raw']); got = {x.get_content_type(): x.get_content() for x in email.message_from_bytes(raw, policy=email.policy.default).walk() if x.get_content_maintype() == 'text'}; check(b'method=REQUEST' in raw and 'LOCATION:Kelvingrove' in got['text/calendar'] and 'Kelvingrove' in got['text/plain'], 'and you can ask people to something')
 
     # whole folders
     p.click('#boxes button:has-text("Sent")'); p.wait_for_selector('.row'); p.click('#boxmenu'); shot('folder'); check(p.locator('dialog >> text=Rename').count() == 0, "the provider's own folders keep their names")

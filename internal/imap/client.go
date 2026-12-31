@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -225,9 +226,36 @@ func (c *Client) note(r *response) {
 	}
 }
 
+var backoff = regexp.MustCompile(`(?i)backoff time:? *(\d{1,9})`)
+
+// Pause tells whether the server only wants to be left alone for a while, and for how long.
+func (e *Error) Pause() (time.Duration, bool) {
+	low := strings.ToLower(e.Text)
+	if strings.Contains(low, "[authenticationfailed]") {
+		return 0, false
+	}
+	for _, s := range []string{"[unavailable]", "[inuse]", "[limit]", "[serverbug]", "throttled", "simultaneous connections", "too many connections"} {
+		if strings.Contains(low, s) {
+			wait := 30 * time.Second
+			if m := backoff.FindStringSubmatch(e.Text); m != nil { // Microsoft says how long, in milliseconds
+				n, _ := strconv.Atoi(m[1])
+				wait = time.Duration(n) * time.Millisecond
+			}
+			if wait > 10*time.Minute {
+				wait = 10 * time.Minute
+			}
+			return wait, true
+		}
+	}
+	return 0, false
+}
+
 func refused(err error) error {
 	var e *Error
 	if errors.As(err, &e) && e.Status != "BYE" {
+		if _, ok := e.Pause(); ok { // nothing wrong with the password
+			return err
+		}
 		return fmt.Errorf("%w: %s", ErrAuth, e.Error())
 	}
 	return err

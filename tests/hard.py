@@ -27,6 +27,10 @@ with sync_playwright() as pw:
         for _ in range(20): p.keyboard.press('j')
     timed('twenty steps down that list', 4, move)
     timed('searching all of it', 6, lambda: (p.fill('#q', 'number 777'), p.press('#q', 'Enter'), p.wait_for_selector('.row:has-text("Old message 777")')))
+    fake.stdin.write('english\n'); fake.stdin.flush()
+    timed('a word the server refuses', 6, lambda: (p.fill('#q', 'grüße'), p.press('#q', 'Enter'), p.wait_for_selector('.row:has-text("Grüße aus Dresden")'), p.wait_for_selector('.partly')))
+    if len(sys.argv) > 1: p.screenshot(path=sys.argv[1])
+    timed('and one that is nowhere', 6, lambda: (p.fill('#q', 'smørrebrød'), p.press('#q', 'Enter'), p.wait_for_selector('h2:has-text("Nothing found")'), p.wait_for_selector('.partly')))
     print('      memory', open(f'/proc/{app.pid}/status').read().split('VmRSS:')[1].split('\n')[0].strip() if os.path.exists('/proc') else '')
     p.evaluate("addEventListener('securitypolicyviolation', () => {})"); asked.clear()
     for i, x in enumerate(NASTY):

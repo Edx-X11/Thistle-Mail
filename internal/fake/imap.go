@@ -44,10 +44,12 @@ type Server struct {
 	User, Pass string
 	Token      string // takes this through XOAUTH2, when set
 	Plus       bool   // MOVE, UIDPLUS and IDLE
+	ASCII      int    // like Microsoft, turns away searches for letters outside English: 1 at once, 2 after it has read the word
 	IMAP, SMTP int    // ports
 	mu         sync.Mutex
 	Boxes      []*Box
 	Sent       []Mail // what came in over SMTP
+	Busy       string // when set, the answer to signing in and searching
 	FailSMTP   string // when set, the answer to DATA
 	watch      map[chan bool]bool
 	conf       *tls.Config
@@ -111,6 +113,9 @@ func (s *Server) box(n string) *Box {
 	}
 	return nil
 }
+
+// Tire makes the server too busy to sign anyone in or search, until it's called with nothing.
+func (s *Server) Tire(answer string) { s.mu.Lock(); s.Busy = answer; s.mu.Unlock() }
 
 // Put drops a message into a folder and tells everyone who's waiting.
 func (s *Server) Put(box string, raw []byte, at time.Time, flags ...string) uint32 {
@@ -344,6 +349,13 @@ func (s *Server) imap(c net.Conn) {
 				say("* %d EXPUNGE", is[k]+1)
 			}
 		}
+		s.mu.Lock()
+		busy := s.Busy
+		s.mu.Unlock()
+		if busy != "" && (cmd == "LOGIN" || cmd == "AUTHENTICATE" || cmd == "SEARCH") {
+			say("%s %s", tag, busy)
+			continue
+		}
 		switch cmd {
 		case "CAPABILITY":
 			x := "IMAP4rev1 AUTH=PLAIN SPECIAL-USE"
@@ -520,6 +532,12 @@ func (s *Server) imap(c net.Conn) {
 			drop(slices.DeleteFunc(pick(rest), func(i int) bool { return !slices.Contains(box.Msgs[i].Flags, `\Deleted`) }))
 			s.mu.Unlock()
 		case "SEARCH":
+			const no = "%s NO [BADCHARSET (US-ASCII)] The specified charset is not supported."
+			foreign := strings.HasPrefix(rest, "CHARSET")
+			if foreign && s.ASCII == 1 {
+				say(no, tag)
+				continue
+			}
 			for literal.MatchString(rest) { // a word that couldn't be quoted, and what comes after it
 				m := literal.FindStringSubmatch(rest)
 				n, _ := strconv.Atoi(m[1])
@@ -527,6 +545,10 @@ func (s *Server) imap(c net.Conn) {
 				b := make([]byte, n)
 				io.ReadFull(r, b)
 				rest = strings.TrimSuffix(rest, m[0]) + `"` + string(b) + `"` + line()
+			}
+			if foreign && s.ASCII == 2 {
+				say(no, tag)
+				continue
 			}
 			s.mu.Lock()
 			o := "* SEARCH"

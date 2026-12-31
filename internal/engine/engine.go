@@ -347,9 +347,25 @@ func (e *Engine) try(a *Account) error {
 	return friendly(smtp.Test(a.SMTP, w, func(pin string) { a.SMTP.Pin = pin }), a.SMTP.Host, "outgoing")
 }
 
+func busy(host string, wait time.Duration) error {
+	in := "a moment"
+	if wait > 50*time.Second {
+		if in = "a minute"; wait > 90*time.Second {
+			in = fmt.Sprintf("%d minutes", int((wait+30*time.Second)/time.Minute))
+		}
+	}
+	return fmt.Errorf("%s is busy and asked for a break. Try again in %s", host, in)
+}
+
 func friendly(err error, host, which string) error {
 	var d *net.DNSError
 	var n net.Error
+	var said *imap.Error
+	if errors.As(err, &said) {
+		if wait, ok := said.Pause(); ok {
+			return busy(host, wait)
+		}
+	}
 	switch {
 	case err == nil:
 		return nil
@@ -446,6 +462,7 @@ type line struct {
 	c    *imap.Client
 	cmu  sync.Mutex
 	used time.Time
+	rest time.Time // the server asked to be left alone until then
 }
 
 func (l *line) set(c *imap.Client) { l.cmu.Lock(); l.c = c; l.cmu.Unlock() }
@@ -476,6 +493,19 @@ func (e *Engine) with(id, folder string, once bool, f func(*imap.Client) error) 
 	e.mu.Unlock()
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	if wait := time.Until(l.rest); wait > 0 { // asking sooner only makes the wait longer
+		return busy(a.IMAP.Host, wait)
+	}
+	pause := func(err error) bool {
+		var said *imap.Error
+		if errors.As(err, &said) {
+			if wait, ok := said.Pause(); ok {
+				l.rest = time.Now().Add(wait)
+				return true
+			}
+		}
+		return false
+	}
 	for try := 0; ; try++ {
 		if l.c != nil && time.Since(l.used) > 90*time.Second { // ask before trusting it
 			if _, err := l.c.Do("NOOP"); err != nil {
@@ -486,7 +516,8 @@ func (e *Engine) with(id, folder string, once bool, f func(*imap.Client) error) 
 		if l.c == nil {
 			c, err := e.dial(e.life, a)
 			if err != nil {
-				e.report(id, err)
+				pause(err)
+				e.report(id, friendly(err, a.IMAP.Host, "incoming"))
 				return friendly(err, a.IMAP.Host, "incoming")
 			}
 			l.set(c)
@@ -502,6 +533,9 @@ func (e *Engine) with(id, folder string, once bool, f func(*imap.Client) error) 
 			return f(l.c)
 		}()
 		l.used = time.Now()
+		if pause(err) {
+			return friendly(err, a.IMAP.Host, "incoming")
+		}
 		var said *imap.Error
 		if err == nil || errors.As(err, &said) && said.Status != "BYE" {
 			return err
@@ -549,17 +583,26 @@ func (e *Engine) watcher(ctx context.Context, id string) {
 		if ctx.Err() != nil {
 			return
 		}
-		e.report(id, err)
+		if a, no := e.account(id); no == nil {
+			e.report(id, friendly(err, a.IMAP.Host, "incoming"))
+		}
 		if time.Since(started) > 5*time.Minute {
 			wait = 5 * time.Second
 		}
 		if errors.Is(err, imap.ErrAuth) { // asking again and again with a wrong password gets accounts locked
 			return
 		}
+		now := wait
+		var said *imap.Error
+		if errors.As(err, &said) {
+			if p, ok := said.Pause(); ok {
+				now = p
+			}
+		}
 		select {
 		case <-ctx.Done():
 			return
-		case <-time.After(wait):
+		case <-time.After(now):
 		}
 		wait = old.Min(wait*2, 5*time.Minute)
 	}

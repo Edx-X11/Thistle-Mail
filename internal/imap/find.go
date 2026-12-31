@@ -1,6 +1,7 @@
 package imap
 
 import (
+	"errors"
 	"fmt"
 	"regexp"
 	"strconv"
@@ -128,9 +129,7 @@ func (q Query) Empty() bool { return len(q.keys) == 0 && q.Files == 0 }
 func (q Query) lines() []string {
 	plain := true
 	for _, k := range q.keys {
-		for _, r := range k.word {
-			plain = plain && r < 0x7f
-		}
+		plain = plain && english(k.word)
 	}
 	cmd := "UID SEARCH"
 	if !plain {
@@ -151,7 +150,7 @@ func (q Query) lines() []string {
 			cmd += " NOT"
 		}
 		cmd += " " + k.name
-		switch ascii := strings.IndexFunc(word, func(r rune) bool { return r >= 0x7f }) < 0; {
+		switch ascii := english(word); {
 		case word == "":
 		case k.raw:
 			cmd += " " + word
@@ -165,8 +164,63 @@ func (q Query) lines() []string {
 	return append(out, cmd)
 }
 
-// Find looks for messages on the server, oldest first.
-func (c *Client) Find(q Query) ([]uint32, error) {
+// Find looks for messages on the server, oldest first. Microsoft's servers turn away every search with a letter outside
+// English in it. Then the words they can take still narrow it down, and left holds the ones to check afterwards.
+func (c *Client) Find(q Query) (us []uint32, left Words, err error) {
+	us, err = c.ask(q)
+	var no *Error
+	if !errors.As(err, &no) {
+		return us, nil, err
+	}
+	easy := Query{}
+	for _, k := range q.keys {
+		if english(k.word) {
+			easy.keys = append(easy.keys, k)
+		} else {
+			left = append(left, k)
+		}
+	}
+	if left == nil {
+		return nil, nil, err
+	}
+	if us, err = c.ask(easy); err != nil {
+		return nil, nil, err
+	}
+	return us, left, nil
+}
+
+func english(s string) bool { return strings.IndexFunc(s, func(r rune) bool { return r >= 0x7f }) < 0 }
+
+// Words are the parts of a search the server couldn't do.
+type Words []key
+
+// Match checks a message against them. The text is only asked for when it's needed.
+func (w Words) Match(from, to, cc, subject string, text func() string) bool {
+	in := func(s string, k key) bool {
+		return strings.Contains(strings.ToLower(s), strings.ToLower(k.word))
+	}
+	for _, k := range w {
+		ok := false
+		switch k.name {
+		case "FROM":
+			ok = in(from, k)
+		case "TO":
+			ok = in(to, k)
+		case "CC":
+			ok = in(cc, k)
+		case "SUBJECT":
+			ok = in(subject, k)
+		default:
+			ok = in(from+"\n"+to+"\n"+cc+"\n"+subject, k) || in(text(), k)
+		}
+		if ok == k.not {
+			return false
+		}
+	}
+	return true
+}
+
+func (c *Client) ask(q Query) ([]uint32, error) {
 	l := q.lines()
 	i := 0
 	return c.find(c.do(l[0], func(string) ([]byte, error) {

@@ -22,3 +22,5 @@ The **?** in the box shows this list and fills in what you press.
 Put as many together as you like: `from:morag has:file newer:3m`.
 
 You get the newest 200 matches. For `has:file` Thistle Mail looks through the newest 1,000 matches in each folder, because servers can't search for files themselves. Some servers only find whole words.
+
+Microsoft's servers (Outlook, Hotmail, Microsoft 365) refuse any search with a letter such as é, ö or я in it. Thistle Mail lets them look for the other words, then checks the newest 500 messages in each folder itself: names, subject and the start of the text. It says so when there was more to look through. A date or a sender helps it reach further back, as in `föhr from:morag before:2025`.

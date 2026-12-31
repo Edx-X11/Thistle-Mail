@@ -63,6 +63,8 @@ func main() {
 		case "new":
 			now = time.Now()
 			put("INBOX", 0, "News <news@list.example>", rest, "List-ID: <news.list.example>\n\nHello "+rest+"\n")
+		case "english": // searches with other letters are turned away from now on, like at Microsoft
+			s.ASCII = 1
 		case "sent":
 			b, _ := json.Marshal(s.Outgoing())
 			fmt.Println(string(b))

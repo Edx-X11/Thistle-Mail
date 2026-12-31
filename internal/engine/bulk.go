@@ -37,7 +37,7 @@ func each(us []uint32, f func([]uint32) error) error {
 func (e *Engine) ReadAll(id, folder string) (int, error) {
 	n := 0
 	err := e.with(id, folder, false, func(c *imap.Client) error {
-		us, err := c.Find(imap.ParseQuery("is:unread", time.Now()))
+		us, _, err := c.Find(imap.ParseQuery("is:unread", time.Now()))
 		if err != nil {
 			return err
 		}
@@ -61,7 +61,7 @@ func (e *Engine) Empty(id, folder string) (int, error) {
 	}
 	n := 0
 	err := e.with(id, folder, false, func(c *imap.Client) error {
-		us, err := c.Find(imap.Query{})
+		us, _, err := c.Find(imap.Query{})
 		if err != nil {
 			return err
 		}
@@ -160,7 +160,7 @@ func (e *Engine) RemoveFolder(id, folder string) (int, error) {
 	bin := e.role(id, "trash")
 	n := 0
 	err = e.with(id, folder, true, func(c *imap.Client) error {
-		us, err := c.Find(imap.Query{})
+		us, _, err := c.Find(imap.Query{})
 		if err != nil {
 			return err
 		}
@@ -223,7 +223,7 @@ func (e *Engine) Export(ctx context.Context, id, folder string, w io.Writer, beg
 		return 0, err
 	}
 	defer c.Close()
-	us, err := c.Find(imap.Query{})
+	us, _, err := c.Find(imap.Query{})
 	if err != nil {
 		return 0, err
 	}
@@ -313,7 +313,7 @@ func (e *Engine) Import(ctx context.Context, id, folder string, r io.Reader, tel
 	}
 	defer c.Close()
 	have := map[string]bool{}
-	us, err := c.Find(imap.Query{})
+	us, _, err := c.Find(imap.Query{})
 	if err != nil {
 		return b, err
 	}

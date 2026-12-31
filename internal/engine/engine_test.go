@@ -159,6 +159,31 @@ func TestMailbox(t *testing.T) {
 	})
 }
 
+// Microsoft's servers take no search with a letter outside English in it, so those are finished here.
+func TestSearchWithoutForeignLetters(t *testing.T) {
+	for how := 1; how <= 2; how++ {
+		r := setup(t, true)
+		r.s.ASCII = how
+		at := time.Now().Add(-time.Hour)
+		r.s.Put("Archive", letter("=?utf-8?Q?J=C3=BCrgen?= <j@example.de>", "=?utf-8?Q?Gr=C3=BC=C3=9Fe?=", "Bis bald auf F=C3=B6hr!", "Cc: =?utf-8?Q?Bj=C3=B6rk?= <b@example.is>\nContent-Type: text/html; charset=utf-8\nContent-Transfer-Encoding: quoted-printable\n"), at)
+		r.s.Put("Archive", letter("Morag <morag@example.com>", "Plain", "Bis bald in Leith", "Content-Type: text/plain; charset=utf-8\n"), at)
+		for q, n := range map[string]int{"föhr": 1, "FÖHR": 1, "from:jürgen": 1, "subject:grüße bald": 1, "cc:björk": 1, "to:björk": 0, "subject:föhr": 0, "bald -föhr": 1, "bald": 2, "from:morag föhr": 0, "übung": 0, "\"auf föhr\"": 1} {
+			for _, folder := range []string{"Archive", ""} {
+				if h, err := r.e.Search(r.id, folder, q); err != nil || len(h) != n {
+					t.Errorf("%s in %q: %d, not %d. %v", q, folder, len(h), n, err)
+				}
+			}
+		}
+		for i := 0; i < 520; i++ {
+			r.s.Put("Archive", letter("x@example.com", "Filler", "Nothing"), at)
+		}
+		if h, err := r.e.Search(r.id, "Archive", "föhr"); err != nil || len(h) != 0 {
+			t.Fatal(h, err)
+		}
+		r.wait("partly", func(d any) bool { return d == "föhr" })
+	}
+}
+
 func TestNewMailArrives(t *testing.T) {
 	r := setup(t, true)
 	time.Sleep(200 * time.Millisecond)
@@ -374,6 +399,34 @@ func TestOnlyOwnAddresses(t *testing.T) {
 		if err != nil || o.Draft.From != (mime.Address{Name: "Me", Email: want}) {
 			t.Fatal(o, err)
 		}
+	}
+}
+
+// A server that's too busy to sign in hasn't turned the password down, and the app has to come back by itself.
+func TestBusyServer(t *testing.T) {
+	r := setup(t, true)
+	r.s.Tire("BAD Request is throttled. Suggested Backoff Time: 1200 milliseconds")
+	if _, err := r.e.Search(r.id, "INBOX", "x"); err == nil || !strings.Contains(err.Error(), "asked for a break") {
+		t.Fatal(err)
+	}
+	if _, err := r.e.List(r.id, "INBOX", 60, false); err == nil {
+		t.Fatal("asked again straight away")
+	}
+	r.e.Close()
+	r.open()
+	r.wait("state", func(d any) bool {
+		s := d.(map[string]any)["state"].(State)
+		if s.Auth {
+			t.Fatal("blamed the password")
+		}
+		return !s.OK
+	})
+	r.s.Tire("")
+	r.wait("state", func(d any) bool { return d.(map[string]any)["state"].(State).OK })
+	r.s.Put("INBOX", letter("a@example.com", "Back", "Again"), time.Now())
+	r.wait("mail", func(d any) bool { return len(d.(map[string]any)["new"].([]Head)) == 1 })
+	if h, err := r.e.Search(r.id, "INBOX", "again"); err != nil || len(h) != 1 {
+		t.Fatal(h, err)
 	}
 }
 

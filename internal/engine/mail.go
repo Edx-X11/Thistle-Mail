@@ -326,6 +326,76 @@ func newest(h []Head) {
 	})
 }
 
+// sift keeps the messages that match words the server couldn't look for: names, the subject and the start of the text.
+func (e *Engine) sift(c *imap.Client, us []uint32, left imap.Words) ([]uint32, error) {
+	out := []uint32{}
+	for len(us) > 0 {
+		k := old.Min(len(us), 100)
+		its, err := c.Fetch(imap.Set(us[:k]), "(UID BODYSTRUCTURE BODY.PEEK[HEADER.FIELDS (FROM TO CC SUBJECT)])", true)
+		if err != nil {
+			return nil, err
+		}
+		us = us[k:]
+		where, by := map[uint32]imap.Text{}, map[string][]uint32{}
+		for _, it := range its {
+			if t, _ := imap.Layout(it.Structure); it.UID != 0 && t.Section != "" {
+				where[it.UID] = t
+				by[t.Section] = append(by[t.Section], it.UID)
+			}
+		}
+		texts := map[uint32]string{}
+		var trouble error
+		read := func() { // for all of them at once, the first time one needs it
+			for sec, ids := range by {
+				parts, err := c.Fetch(imap.Set(ids), "(UID BODY.PEEK["+sec+"]<0.16000>)", true)
+				var no *imap.Error
+				if err != nil && !errors.As(err, &no) {
+					trouble = err
+					return
+				}
+				for _, p := range parts {
+					t := where[p.UID]
+					s, ok := mime.Decode(t.Charset, mime.Transfer(t.Encoding, []byte(p.Body[sec])))
+					if !ok {
+						continue
+					}
+					if t.Type == "html" {
+						s = strip(s)
+					}
+					texts[p.UID] = strings.Join(strings.Fields(s), " ")
+				}
+			}
+			by = nil
+		}
+		for _, it := range its {
+			raw, ok := it.Body["HEADER"]
+			if it.UID == 0 || !ok {
+				continue
+			}
+			h, _ := mime.Split([]byte(raw))
+			names := func(k string) string {
+				var s []string
+				for _, a := range mime.Addresses(h.Get(k)) {
+					s = append(s, a.Name+" "+a.Email)
+				}
+				return strings.Join(s, "\n")
+			}
+			if left.Match(names("From"), names("To"), names("Cc"), mime.Words(h.Get("Subject")), func() string {
+				if by != nil {
+					read()
+				}
+				return texts[it.UID]
+			}) {
+				out = append(out, it.UID)
+			}
+			if trouble != nil {
+				return nil, trouble
+			}
+		}
+	}
+	return out, nil
+}
+
 // Search looks through a folder, or through all of them when folder is "". It gives the newest 200 it finds.
 func (e *Engine) Search(id, folder, text string) ([]Head, error) {
 	q := imap.ParseQuery(text, time.Now())
@@ -351,15 +421,26 @@ func (e *Engine) Search(id, folder, text string) ([]Head, error) {
 	}
 	const most = 200
 	out := []Head{}
+	budget, partly := 1500, false // how many messages to look into here, when the server can't do the search
 	for _, f := range places {
 		var found []Head
 		err := e.with(id, f, false, func(c *imap.Client) error {
 			found = nil
-			us, err := c.Find(q)
+			us, left, err := c.Find(q)
 			if err != nil {
 				return err
 			}
 			sort.Slice(us, func(i, j int) bool { return us[i] < us[j] })
+			if left != nil {
+				n := old.Min(500, budget)
+				if len(us) > n {
+					us, partly = us[len(us)-n:], true
+				}
+				budget -= len(us)
+				if us, err = e.sift(c, us, left); err != nil {
+					return err
+				}
+			}
 			look := most
 			if q.Files != 0 { // only the messages themselves say whether they have files, so look at more of them
 				look = 1000
@@ -390,6 +471,9 @@ func (e *Engine) Search(id, folder, text string) ([]Head, error) {
 			return nil, err
 		}
 		out = append(out, found...)
+	}
+	if partly {
+		e.tell("partly", text)
 	}
 	newest(out)
 	return out[:old.Min(len(out), most)], nil
