@@ -30,6 +30,7 @@ go test ./...
 node tests/invites.mjs             # invitations the way other programs write them
 python3 tests/hard.py              # 20,000 messages, and mail that misbehaves
 python3 tests/access.py            # names for every control, contrast, tap sizes, the keyboard
+python3 tests/monkey.py            # random keys while mail arrives, then compared with the server
 node tests/scripts.mjs             # the ready-made scripts, and the ones in the guide
 python3 tests/ui.py shots          # the whole app in a browser (needs Playwright)
 go run ./tests/fakemail            # a pretend provider to try things on
