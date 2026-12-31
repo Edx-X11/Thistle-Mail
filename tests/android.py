@@ -6,7 +6,7 @@ def adb(*a, **k): return subprocess.run(['adb', *a], capture_output=True, timeou
 def shot(n): open(f'shots/{n}.png', 'wb').write(subprocess.run(['adb', 'exec-out', 'screencap', '-p'], capture_output=True, timeout=60).stdout)
 def check(ok, w):
     global bad; bad += not ok; print(('ok   ' if ok else 'FAIL ') + w, flush=True)
-    if not ok: shot('fail-' + re.sub(r'\W+', '-', w))
+    if not ok: shot('fail-' + re.sub(r'\W+', '-', w)[:60])
 def nodes():
     adb('shell', 'uiautomator', 'dump', '/sdcard/u.xml'); t = adb('exec-out', 'cat', '/sdcard/u.xml')
     try: return [n.attrib for n in ET.fromstring(t[t.index('<?xml'):]).iter('node')]
@@ -25,7 +25,9 @@ def fill(w, t): tap(w, cls='EditText'); adb('shell', 'input', 'keycombination', 
 fake = subprocess.Popen([FAKE], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True); P = json.loads(fake.stdout.readline())
 for p in P.values(): adb('reverse', f'tcp:{p}', f'tcp:{p}')
 adb('install', '-r', APK); adb('shell', 'pm', 'grant', ID, 'android.permission.POST_NOTIFICATIONS'); adb('logcat', '-c'); adb('shell', 'am', 'start', '-n', ID + '/.MainActivity')
-check(find('Welcome to Thistle Mail', 60) is not None, 'it starts'); shot('welcome')
+if len(sys.argv) > 3: check(find("web viewer is too old", 40) is not None, 'a phone with a very old web viewer is told what to do'); shot('old'); fake.kill(); sys.exit(bad > 0)
+check(find('Welcome to Thistle Mail', 60) is not None, 'it starts')
+if bad: open('shots/log.txt', 'w').write(adb('logcat', '-d')); print(adb('logcat', '-d', '-s', 'chromium', 'ThistleMail', 'GoLog', 'AndroidRuntime')[-3000:]); sys.exit(1); shot('welcome')
 tap('^Add an account$'); shot('add'); tap('Your own server, or another'); fill('Your name', 'Maddie'); fill('^Email address', 'me@example.com'); fill('^Password', 'thistle'); shot('form')
 for w, v in (('Incoming server', '127.0.0.1'), ('Incoming port', P['imap']), ('Outgoing server', '127.0.0.1'), ('Outgoing port', P['smtp'])):
     if not find(w, 2, 'EditText'): adb('shell', 'input', 'swipe', '500', '1500', '500', '900', '300'); time.sleep(1)

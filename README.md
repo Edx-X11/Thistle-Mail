@@ -32,7 +32,7 @@ From the maker of the <a href="https://edx-x11.github.io/Thistle/">Thistle</a> b
 | macOS 13+ | .dmg for Apple silicon and Intel | WebKit |
 | Linux | .deb, .rpm, Arch, Alpine, AppImage or .tar.gz, x64 and ARM | WebKitGTK, or your browser without it |
 | FreeBSD, OpenBSD, NetBSD, DragonFly BSD | .tar.gz with an installer | Your browser, and the terminal |
-| Android 8+ | .apk | WebView |
+| Android 8+ | .apk | WebView (kept up to date by the Play Store) |
 | iPhone and iPad, iOS 17+ | Unsigned .ipa, to sign yourself | WebKit |
 | Older computers | [Thistle Mail Legacy](#thistle-mail-legacy) | Your browser |
 | Containers | `ghcr.io/edx-x11/thistle-mail` | The terminal |

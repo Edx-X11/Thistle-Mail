@@ -102,6 +102,12 @@ public final class MainActivity extends Activity {
                 } catch (Exception e) { say("Not saved: " + e.getMessage()); }
             }).start();
         });
+        if (old()) {
+            new AlertDialog.Builder(this).setTitle("Your phone's web viewer is too old").setMessage("Thistle Mail shows its pages with Android System WebView, and this phone's one needs an update. Update it in the Play Store, then open Thistle Mail again.")
+                .setPositiveButton("Update", (d, w) -> { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=com.google.android.webview"))); } catch (ActivityNotFoundException e) { leave("https://play.google.com/store/apps/details?id=com.google.android.webview"); } finish(); })
+                .setNegativeButton("Close", (d, w) -> finish()).setCancelable(false).show();
+            return;
+        }
         Watcher.plan(this);
         new Thread(() -> {
             try {
@@ -113,6 +119,12 @@ public final class MainActivity extends Activity {
                 runOnUiThread(() -> new AlertDialog.Builder(this).setTitle("Thistle Mail couldn't start").setMessage(e.getMessage()).setPositiveButton("Close", (d, w) -> finish()).show());
             }
         }).start();
+    }
+
+    /** The page needs a WebView from 2023 or later. Phones get newer ones from the Play Store, whatever their Android. */
+    private static boolean old() {
+        android.content.pm.PackageInfo p = WebView.getCurrentWebViewPackage();
+        try { return p == null || Integer.parseInt(p.versionName.split("\\.")[0]) < 111; } catch (NumberFormatException e) { return false; }
     }
 
     /** Links go to the phone's browser; only our own page stays here. */
