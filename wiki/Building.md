@@ -27,7 +27,7 @@ GO=go1.20.14 sh packaging/legacy.sh
 
 ```sh
 go test ./...
-node tests/scripts.mjs             # the ready-made scripts
+node tests/scripts.mjs             # the ready-made scripts, and the ones in the guide
 python3 tests/ui.py shots          # the whole app in a browser (needs Playwright)
 go run ./tests/fakemail            # a pretend provider to try things on
 go run ./tests/providers           # is every server in the list still there?

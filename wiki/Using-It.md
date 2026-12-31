@@ -1,0 +1,69 @@
+# Using Thistle Mail
+
+How everything on screen works, from reading to writing. New here? Start with [Getting started](Getting-Started).
+
+## The window
+
+On a computer there are three parts: mailboxes on the left, messages in the middle, and the one you're reading on the right. On a phone you see one at a time, with **Mail**, **Chat**, **Feeds** and **Scripts** along the bottom. The rest is behind the menu button at the top left.
+
+**All inboxes** puts every account in one list. Pick an account's own folder to see only that one.
+
+![The inbox with a message open](https://raw.githubusercontent.com/Edx-X11/Thistle-Mail/main/docs/reading.png)
+
+## Reading
+
+Replies are grouped into one conversation. If you'd rather see each message by itself, turn off **Settings, Group replies together**.
+
+The search box looks through the mailbox you're in, on the server, so it finds old mail that isn't saved on your device. **Unread** hides what you've read.
+
+**More** on a message lets you mark it unread, print it or save it as a file. Buttons that your [scripts](Scripts) add are in there too.
+
+### What the notes above a message mean
+
+| Note | Why it's there | What to do |
+|---|---|---|
+| "Your provider couldn't confirm this really came from..." | The sender's domain asks for a check called DMARC, and this message failed it | Treat it as fake until you know better |
+| "A link that says ... really goes to ..." | The words of a link show one address and it opens another | Don't press it |
+| "Replies go to a different address" | The sender wants answers sent somewhere else | Check the address before you reply |
+| "Pictures from the web are off" | Loading a picture can tell the sender when and roughly where you read it | **Show pictures** for this message, or **Always for this sender** |
+| "Hidden trackers removed" | Tiny invisible pictures were there to report back | Nothing, they're gone |
+| "A newsletter or mailing list" | It says so itself | **Unsubscribe**, in one press when they allow it |
+| "An invitation to chat" | Someone asked you into a [Patch](The-Patch) room | **Open the room**, if you know them |
+
+No note doesn't prove that a message is safe. It only means none of these checks found anything.
+
+## Sorting
+
+Open a message, or pick several with **X**, then archive them, delete them or send them to Junk. **New folder** is at the end of an account's folders. **Undo** shows for a few seconds after each of these.
+
+**Delete** moves mail to your provider's Trash. Deleting it from Trash, Junk or Drafts is for good, and it asks you first.
+
+## Writing
+
+![Writing a message](https://raw.githubusercontent.com/Edx-X11/Thistle-Mail/main/docs/compose.png)
+
+- **Addresses** fill themselves in from people you've written with. That list stays on your device.
+- **Attach** files with the button, by dropping them on the window, or by pasting them. They can come to 25 MB in all. Your provider may allow less.
+- **Undo** shows for 8 seconds after you press Send. Change that under **Settings, Time to undo**, from none to 30 seconds.
+- **Drafts** are saved in your provider's Drafts folder, so you can finish them somewhere else.
+
+Under **More** there's:
+
+- **Seal with a password**, which locks the words and files. [How it works](Sealed-Messages)
+- **Invite to a Patch room**, which gives them a button that opens the chat.
+- **Send later**, at a time you choose. Thistle Mail has to be open then, because no server of ours keeps it for you. If it's closed, the message goes when you next open it.
+- **Save draft**.
+
+Something that couldn't be sent waits in the **Outbox** with the reason beside it. If the connection drops at the very last moment, Thistle Mail doesn't try again by itself, because the message may already have gone. Look in Sent first.
+
+## Several accounts
+
+Each account has its own name, signature, colour and [mood](Moods). Change them under **Settings, Accounts, Change**. **From** in the writing window picks which one you send as.
+
+## Notices
+
+Thistle Mail tells you about new mail while it's open. Android also checks in the background, about every 15 minutes at best, and iPhones do when iOS allows it. To keep names and subjects off a locked screen, turn off **Settings, Show who and what it's about**.
+
+## Without a connection
+
+Messages you've opened before can still be read. Anything you send waits in the Outbox until you're back online.

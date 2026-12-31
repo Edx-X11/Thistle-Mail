@@ -15,7 +15,32 @@ mail.on(:new) { |m|
 }
 ```
 
+![The script editor](https://raw.githubusercontent.com/Edx-X11/Thistle-Mail/main/docs/scripts.png)
+
 **Run on unread mail** tries a script on what's in the inbox now. What it prints, and anything that goes wrong, shows under the editor.
+
+## Ready-made ones
+
+| Script | What it does |
+|---|---|
+| **Doorkeeper** | Mail from someone new waits in its own folder |
+| **Forgot the file?** | Stops you when you mention an attachment that isn't there |
+| **Mood of the hour** | One mood for work, another for the evening |
+| **Newsletters** | Moves newsletters into their own folder |
+| **People first** | Stars mail from the people you name |
+| **Quick replies** | Buttons and keys for things you write all the time |
+| **Receipts** | Files receipts and invoices as read |
+
+They're yours once added, so change what you like.
+
+## Your first script, step by step
+
+1. Open **Scripts** and press **New script**.
+2. Change `"hello"` to a word that's in the subject of some mail you have.
+3. Press **Run on unread mail**. Matching messages get a star.
+4. Happy with it? Tick **On** and press **Save**.
+
+If there's a mistake, the line it's on shows under the code while you type.
 
 ## When something happens
 
@@ -63,6 +88,61 @@ mail.on(:new) { |m|
 | `mail.toast("...")`, `mail.notify("...", "...")` | Say something |
 | `mood.use("Rainy Tower")` | Puts on a mood by name. `mood.hour` and `mood.night` tell the time |
 | `store.set("key", value)`, `store.get("key", or)` | Kept for this script |
+
+## Recipes
+
+Copy one, change the names and addresses, and try it on unread mail first.
+
+**One folder for each project**
+
+```rbis
+// @name Projects
+let rules = { "harborlight": "Harborlight", "invoice": "Money", "vrchat": "VRChat" }
+
+mail.on(:new) { |m|
+    for word in rules.keys() {
+        if m.subject.lower().contains(word) {
+            m.move(rules[word])
+            break
+        }
+    }
+}
+```
+
+**Big mail in its own place**
+
+```rbis
+// @name Big mail
+mail.on(:new) { |m|
+    if m.attached and m.size > 5000000 {
+        m.move("Big files")
+    }
+}
+```
+
+**Think before writing to everyone**
+
+```rbis
+// @name So many people
+mail.on(:send) { |d|
+    if d.to.len() > 10 {
+        d.stop("This goes to {d.to.len()} people.")
+    }
+}
+```
+
+**Count what a sender sends**
+
+```rbis
+// @name Who writes most
+mail.on(:new) { |m|
+    let n = store.get(m.from, 0) + 1
+    store.set(m.from, n)
+    if n == 20 {
+        mail.toast("{m.name} has written 20 times")
+    }
+}
+```
 
 ## What a script can't do
 

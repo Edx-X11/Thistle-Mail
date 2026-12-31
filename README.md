@@ -24,6 +24,33 @@ From the maker of the <a href="https://edx-x11.github.io/Thistle/">Thistle</a> b
 - **A terminal version** in the same program, for servers, BSDs and scripts: `thistle-mail list`, `read 3`, `send`. [All the commands](wiki/Terminal.md)
 - **Encrypted on your device.** Mail and passwords are kept under AES-256-GCM, with the key in your system's own keyring.
 
+## A closer look
+
+| | |
+|---|---|
+| <img src="docs/compose.png" alt="Writing a message"> | <img src="docs/warning.png" alt="Warnings above a message from a fake bank"> |
+| **Writing.** Addresses fill themselves in, files drop on, and Undo waits 8 seconds | **Warnings** when a sender can't be confirmed or a link lies |
+| <img src="docs/scripts.png" alt="The Scripts page"> | <img src="docs/chat.png" alt="A Patch room"> |
+| **Scripts.** Seven ready-made ones, or your own | **The Patch.** The same rooms as in the browser |
+| <img src="docs/moods.png" alt="The Moods page"> | <img src="docs/feeds.png" alt="The Feeds page"> |
+| **Moods**, one for each account | **Feeds** beside your mail |
+
+## Start in three steps
+
+1. **[Download](https://github.com/Edx-X11/Thistle-Mail/releases)** the file for your system and open it. [Which file, and what to press](wiki/Getting-Started.md)
+2. **Type your address.** Thistle Mail finds the servers and says how your provider wants you to sign in.
+3. **Sign in**, on your provider's own page or with an app password. [How each one works](wiki/Signing-In.md)
+
+## A rule in five lines
+
+```rbis
+mail.on(:new) { |m|
+    if m.newsletter and m.from != "editor@example.com" {
+        m.move("Newsletters")
+    }
+}
+```
+
 ## Where it runs
 
 | System | Download | Its window |
@@ -53,6 +80,30 @@ The same app for Windows 7, 8 and 8.1, macOS 10.13 to 12, 32-bit PCs and older L
 - Google and Microsoft need a client ID, which is free to make, if your build doesn't have one. [How](wiki/Signing-In.md)
 - **Proton Mail** works on computers through Proton Mail Bridge, which needs a paid Proton plan. **Tuta** and **HEY** only allow their own apps, so Thistle Mail keeps a shortcut to their sites.
 - **With no server, some things only happen while the app is open:** rules, and messages set to go later. Android checks for new mail in the background, and iPhones do when iOS allows it.
+
+## How it's put together
+
+```mermaid
+flowchart LR
+  subgraph You["Your device"]
+    W["Window"] <--> E["Engine, in Go"]
+    T["Terminal"] <--> E
+    E <--> D[("Encrypted folder")]
+  end
+  E <-->|"IMAP and SMTP over TLS"| P["Your providers"]
+  W <-.->|"Patch chat"| O["People in the room"]
+```
+
+[How it works](wiki/How-It-Works.md), step by step.
+
+## The guide
+
+| Start here | Every day | Make it yours | Under the bonnet |
+|---|---|---|---|
+| [Getting started](wiki/Getting-Started.md) | [Using it](wiki/Using-It.md) | [Moods](wiki/Moods.md) | [How it works](wiki/How-It-Works.md) |
+| [Signing in](wiki/Signing-In.md) | [Settings](wiki/Settings.md) | [Scripts](wiki/Scripts.md) | [Privacy](wiki/Privacy.md) |
+| [Providers](wiki/Providers.md) | [Sealed messages](wiki/Sealed-Messages.md) | [Terminal](wiki/Terminal.md) | [Building](wiki/Building.md) |
+| [When something goes wrong](wiki/Troubleshooting.md) | [The Patch](wiki/The-Patch.md), [Feeds](wiki/Feeds.md) | | [Helping out](CONTRIBUTING.md) |
 
 ## Build it
 
