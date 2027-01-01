@@ -6,7 +6,9 @@ to="${1:-$HOME/thistle-mail-key}"; repo=Edx-X11/Thistle-Mail; name=thistle-mail
 command -v keytool >/dev/null && keytool -help >/dev/null 2>&1 || { echo "This needs Java. Get it from https://adoptium.net and run this again."; exit 1; }
 if [ -e "$to/key.jks" ]; then echo "There's a key in $to already, so that one is used."; else
   mkdir -p "$to"; chmod 700 "$to"; umask 077
-  LC_ALL=C tr -dc 'A-Za-z0-9' < /dev/urandom 2>/dev/null | head -c 40 > "$to/password.txt"
+  pass=$(head -c 300 /dev/urandom | base64 | LC_ALL=C tr -dc 'A-Za-z0-9' | cut -c1-40) # a set amount: a Mac's tr doesn't always stop by itself
+  [ ${#pass} = 40 ] || { echo "The password couldn't be made."; exit 1; }
+  printf %s "$pass" > "$to/password.txt"
   keytool -genkeypair -storetype PKCS12 -keystore "$to/key.jks" -alias $name -keyalg RSA -keysize 4096 -validity 14600 -dname "CN=Thistle Mail, O=RBIndustries" -storepass:file "$to/password.txt" 2>/dev/null
 fi
 keytool -list -keystore "$to/key.jks" -alias $name -storepass:file "$to/password.txt" >/dev/null

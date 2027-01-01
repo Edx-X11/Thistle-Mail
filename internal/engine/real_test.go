@@ -136,7 +136,14 @@ func TestRealServer(t *testing.T) {
 				break
 			}
 		}
-		if _, err := e.Export(e.life, a.ID, to, &y, func() {}); err != nil || y.String() != x.String() {
+		same := func(b bytes.Buffer) string {
+			_, rest, _ := strings.Cut(b.String(), "\n")
+			if os.Getenv("REAL_MIXES_NOON") != "" { // leaves out the first line, which has the time it arrived
+				return rest
+			}
+			return b.String()
+		}
+		if _, err := e.Export(e.life, a.ID, to, &y, func() {}); err != nil || same(y) != same(x) {
 			t.Fatalf("not the same after going out and in: %v\n%.600s\n---\n%.600s", err, x.String(), y.String())
 		}
 		if _, err := e.ReadAll(a.ID, to); err != nil {
