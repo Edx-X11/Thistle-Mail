@@ -180,7 +180,7 @@ with sync_playwright() as pw:
     how['b']['installed'] = True; q.click('.bridge >> text=Start Bridge'); q.wait_for_selector('.bridge[data-now=on]'); q.click('dialog summary')
     check(q.get_by_label('Incoming port').input_value() == '1144' and q.get_by_label('Outgoing port').input_value() == '1026', 'Proton Mail Bridge is found, started and filled in')
     if len(sys.argv) > 1: q.screenshot(path=sys.argv[1] + '/proton-on.png')
-    q.click("text=I'm on the free plan"); q.wait_for_selector('dialog >> text=Add a shortcut'); check(q.locator('dialog').count() == 1, 'and a free plan gets a shortcut'); q.close()
+    q.click("text=I'm on the free plan"); q.wait_for_selector('dialog >> text=Add a shortcut'); check(until(lambda: q.locator('dialog').count() == 1), 'and a free plan gets a shortcut'); q.close()
 
     # an Outlook mailbox that Microsoft lets apps read but not send from. Only its answers are made up here
     q = c.new_page(); q.on('pageerror', lambda e: errors.append('sending: ' + str(e))); how = {'send': 'off', 'asked': 0}
@@ -191,7 +191,7 @@ with sync_playwright() as pw:
     q.route('**/api/start', start); q.route('**/api/sending', lambda r: r.fulfill(json={'id': 'x', 'code': 'KELP-42', 'page': 'https://example.com/', 'every': .2})); q.route('**/api/sending-finish', finish)
     q.goto(url); q.wait_for_selector("text=This account can't send yet"); q.click('text=Turn on sending'); q.wait_for_selector('dialog h2:has-text("One more step to send")')
     if len(sys.argv) > 1: q.screenshot(path=sys.argv[1] + '/sending.png')
-    q.click('dialog >> text=Turn on sending'); q.wait_for_selector('.bigcode:has-text("KELP-42")'); q.wait_for_selector('text=can send now'); check(q.locator("text=This account can't send yet").count() == 0 and q.locator('dialog').count() == 0, 'a mailbox that can only be read gets its own way to send'); q.close()
+    q.click('dialog >> text=Turn on sending'); q.wait_for_selector('.bigcode:has-text("KELP-42")'); q.wait_for_selector('text=can send now'); check(until(lambda: q.locator("text=This account can't send yet").count() == 0 and q.locator('dialog').count() == 0), 'a mailbox that can only be read gets its own way to send'); q.close()
 
     # the setup, taken to another device
     p.click('#places >> text=Settings'); p.click('text=Take it with you'); p.fill('dialog input', 'three random words')
