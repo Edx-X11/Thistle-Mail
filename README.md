@@ -18,13 +18,14 @@ From the maker of the <a href="https://edx-x11.github.io/Thistle/">Thistle</a> b
 - **Sealed messages.** Lock a message and its files with a password you share another way. [How, and what it doesn't hide](wiki/Sealed-Messages.md)
 - **The Patch.** Thistle's peer-to-peer, IRC-style chat, in the same rooms as people in the browser. Invite someone by email.
 - **Moods.** Thistle's own: a look, a picture and a sound, written in RBIScript or made from a form. Each account can have its own.
-- **Rules in RBIScript.** Sort new mail, add your own buttons and keys, or have a message checked before it goes. Seven are ready to use. [Write one](wiki/Scripts.md)
+- **Rules, with or without code.** Make one from a form, or write RBIScript for your own buttons and keys, or to have a message checked before it goes. Seven scripts are ready to use. [Rules](wiki/Using-It.md#rules), [scripts](wiki/Scripts.md)
+- **A quieter inbox.** Block a sender, or see who fills a folder and archive, delete or unsubscribe in one go. [How](wiki/Using-It.md#clearing-out-by-sender)
 - **Feeds** beside your mail, by RSS, Atom and JSON Feed.
 - **Search that understands you.** `from:morag has:file newer:3m`, in one folder or all of them. [What you can type](wiki/Searching.md)
 - **Invitations.** See when and where in your own time zone, say yes or no, or ask people to something yourself. [How](wiki/Invitations.md)
 - **Contacts and groups**, kept on your device, with vCard in and out.
 - **Yours to take along.** Whole folders in and out as `.mbox`, and your setup in one locked file. [Moving](wiki/Moving.md)
-- **The everyday things.** Conversations, undo send, send later, remind me later, swipes on a phone, drafts, signatures, one-click unsubscribing, and keys for everything.
+- **The everyday things.** Conversations, undo send, send later, remind me later, a nudge when nobody replies, swipes on a phone, drafts, signatures, one-click unsubscribing, and keys for everything.
 - **A terminal version** in the same program, for servers, BSDs and scripts: `thistle-mail list`, `read 3`, `send`. [All the commands](wiki/Terminal.md)
 - **Encrypted on your device.** Mail and passwords are kept under AES-256-GCM, with the key in your system's own keyring.
 

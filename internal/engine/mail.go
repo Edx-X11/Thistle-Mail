@@ -647,7 +647,7 @@ func (e *Engine) Move(id, folder string, uids []uint32, to, role string) (string
 				return err
 			}
 		}
-		return c.Move(uids, to)
+		return each(uids, func(us []uint32) error { return c.Move(us, to) })
 	})
 	if err != nil {
 		return "", err
@@ -680,7 +680,7 @@ func (e *Engine) Delete(id, folder string, uids []uint32) (forGood bool, err err
 		_, err := e.Move(id, folder, uids, "", "trash")
 		return false, err
 	}
-	err = e.with(id, folder, false, func(c *imap.Client) error { return c.Delete(uids) })
+	err = e.with(id, folder, false, func(c *imap.Client) error { return each(uids, c.Delete) })
 	if err == nil {
 		e.gone(id, folder, uids)
 	}

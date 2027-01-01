@@ -49,11 +49,13 @@ const Scripts = (() => {
   async function fire(kind, make) { for (const { I, s } of running.slice()) for (const f of I.on?.[kind] || []) { let t; try { await Promise.race([I.fire(f, make()), new Promise((_, no) => { t = setTimeout(() => no(new Error('It took more than 30 seconds, so Thistle Mail went on without it.')), 30000); })]); } catch (e) { log(s, e.message, true); } clearTimeout(t); } }
   const has = kind => running.some(r => r.I.on?.[kind]?.length);
   const onNew = async heads => { if (has('new')) for (const h of heads) await fire('new', () => new Host(MAIL, { h })); };
+  /** One script alone, on mail that's here already. */
+  const runOn = async (s, heads) => { const r = running.find(r => r.s.id === s.id); for (const h of heads) for (const f of r?.I.on?.new || []) await r.I.fire(f, new Host(MAIL, { h })); };
   const onOpen = h => fire('open', () => new Host(MAIL, { h }));
   /** Gives back the reasons not to send, if any. */
   async function onSend(d) { d.stop = []; await fire('send', () => new Host(DRAFT, d)); return d.stop; }
   const runCommand = (c, h) => c.I.fire(c.f, h ? new Host(MAIL, { h }) : null);
   function key(e) { for (const c of commands) { if (!c.key) continue; const want = c.key.split('+'), k = want.pop(); if (e.key.toLowerCase() === k && ['ctrl', 'shift', 'alt', 'meta'].every(m => e[m + 'Key'] === want.includes(m))) { e.preventDefault(); runCommand(c, App.current()); return true; } } return false; }
 
-  return { start, restart, end, keep, about, onNew, onOpen, onSend, has, key, runCommand, START, get all() { return all; }, set all(v) { all = v; }, get commands() { return commands; }, logs, watch: f => { redraw = f; }, check: code => { try { R.parse(code); return null; } catch (e) { return e; } } };
+  return { start, restart, end, keep, about, onNew, runOn, onOpen, onSend, has, key, runCommand, START, get all() { return all; }, set all(v) { all = v; }, get commands() { return commands; }, logs, watch: f => { redraw = f; }, check: code => { try { R.parse(code); return null; } catch (e) { return e; } } };
 })();

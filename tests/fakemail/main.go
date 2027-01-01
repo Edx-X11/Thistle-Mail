@@ -63,6 +63,11 @@ func main() {
 		case "new":
 			now = time.Now()
 			put("INBOX", 0, "News <news@list.example>", rest, "List-ID: <news.list.example>\n\nHello "+rest+"\n")
+		case "from": // "from Kim <kim@x.example>|Subject|Body", and \\n in the last part for more headers before an empty line
+			now = time.Now()
+			if p := strings.SplitN(rest, "|", 3); len(p) == 3 {
+				put("INBOX", 0, p[0], p[1], strings.ReplaceAll(p[2], `\n`, "\n")+"\n")
+			}
 		case "english": // searches with other letters are turned away from now on, like at Microsoft
 			s.ASCII = 1
 		case "sent":

@@ -25,7 +25,7 @@
 
 **New mail comes late.** Most servers tell Thistle Mail at once while it's open. A few don't, and get asked now and then. The round arrow above the list asks right away.
 
-**A script did nothing.** Open it under **Scripts**: what it printed and what went wrong is under the code. Scripts only run while the app is open.
+**A script did nothing.** Open it under **Rules and scripts**: what it printed and what went wrong is under the code. Scripts only run while the app is open.
 
 **You were writing and the app closed.** Open it again. It kept your message and offers to go on with it. If you don't, it goes in Drafts.
 

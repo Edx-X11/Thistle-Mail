@@ -5,7 +5,7 @@
 <nav id="side" aria-label="Mailboxes"><header><img src="icon.svg" alt="" width="30" height="30"><b>Thistle Mail</b></header>
 <button class="main" id="write">Write</button>
 <div id="boxes"></div>
-<div id="places"><button data-go="contacts">Contacts</button><button data-go="chat">Patch chat</button><button data-go="feeds">Feeds</button><button data-go="moods">Moods</button><button data-go="scripts">Scripts</button><button data-go="settings">Settings</button></div></nav>
+<div id="places"><button data-go="contacts">Contacts</button><button data-go="chat">Patch chat</button><button data-go="feeds">Feeds</button><button data-go="moods">Moods</button><button data-go="scripts">Rules and scripts</button><button data-go="settings">Settings</button></div></nav>
 <div id="shade"></div>
 <section id="list" aria-label="Messages"><header><button id="menu" aria-label="Mailboxes" class="plain"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button><h1 id="where">Inbox</h1><button id="boxmenu" class="plain" aria-label="More about this folder" title="More about this folder"><svg viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/></svg></button><button id="again" class="plain" aria-label="Check for mail" title="Check for mail"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></button></header>
 <form id="find" role="search"><span class="seek"><input id="q" type="search" placeholder="Search this mailbox" aria-label="Search this mailbox" autocomplete="off"><button type="button" id="tips" class="plain" aria-label="What you can type" title="What you can type">?</button></span><button type="button" id="unreadonly" aria-pressed="false">Unread</button></form>
@@ -14,10 +14,10 @@
 <main id="page" hidden></main>
 <main id="chatpage" hidden></main>
 <main id="moodpage" hidden></main>
-<nav id="foot" aria-label="Parts of the app"><button data-go="mail">Mail</button><button data-go="chat">Chat</button><button data-go="feeds">Feeds</button><button data-go="scripts">Scripts</button></nav>
+<nav id="foot" aria-label="Parts of the app"><button data-go="mail">Mail</button><button data-go="chat">Chat</button><button data-go="feeds">Feeds</button><button data-go="scripts">Rules and scripts</button></nav>
 <button id="fab" class="main" aria-label="Write a message"><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/></svg></button>
 </div>
 <div id="toasts" role="status" aria-live="polite"></div>
 <script src="thistle/shared/parser.js"></script><script src="thistle/shared/interp.js"></script><script src="thistle/feeds/parse.js"></script>
-<script src="base.js"></script><script src="bridge.js"></script><script src="thistle/mood/draw.js"></script><script src="thistle/mood/sound.js"></script><script src="thistle/mood/mood.js"></script><script src="clean.js"></script><script src="seal.js"></script><script src="script.js"></script><script src="folders.js"></script><script src="later.js"></script><script src="invite.js"></script><script src="contacts.js"></script><script src="compose.js"></script><script src="carry.js"></script><script src="setup.js"></script><script src="places.js"></script><script src="moods.js"></script><script src="app.js"></script>
+<script src="base.js"></script><script src="bridge.js"></script><script src="thistle/mood/draw.js"></script><script src="thistle/mood/sound.js"></script><script src="thistle/mood/mood.js"></script><script src="clean.js"></script><script src="seal.js"></script><script src="script.js"></script><script src="rules.js"></script><script src="tidy.js"></script><script src="folders.js"></script><script src="later.js"></script><script src="invite.js"></script><script src="contacts.js"></script><script src="compose.js"></script><script src="carry.js"></script><script src="setup.js"></script><script src="places.js"></script><script src="moods.js"></script><script src="app.js"></script>
 </body></html>

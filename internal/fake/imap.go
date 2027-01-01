@@ -257,6 +257,14 @@ func matches(m *Msg, a []string) bool {
 			i++
 		}
 		k, w := strings.ToUpper(a[i]), ""
+		if k == "OR" && len(a) > i+6 { // only the kind that's used: OR HEADER name word HEADER name word
+			one := func(name, w string) bool { return in(h.Get(name), w) }
+			if (one(a[i+2], a[i+3]) || one(a[i+5], a[i+6])) == not {
+				return false
+			}
+			i += 6
+			continue
+		}
 		switch k {
 		case "FROM", "TO", "CC", "SUBJECT", "TEXT", "LARGER", "SMALLER", "SENTBEFORE", "SENTSINCE", "CHARSET":
 			i++

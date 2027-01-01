@@ -27,7 +27,7 @@ jobs:
       - uses: actions/setup-go@v5
         with: { go-version: stable }
       - run: pip install --break-system-packages playwright && { timeout 400 python3 -m playwright install --with-deps ${{ matrix.browser }} || timeout 600 python3 -m playwright install --with-deps ${{ matrix.browser }}; } # the download sometimes stalls
-      - run: python3 tests/ui.py shots && python3 tests/hard.py && python3 tests/access.py && python3 tests/monkey.py
+      - run: python3 tests/ui.py shots && python3 tests/sorting.py shots && python3 tests/hard.py && python3 tests/access.py && python3 tests/monkey.py
         env: { BROWSER: '${{ matrix.browser }}' }
       - if: always()
         uses: actions/upload-artifact@v4

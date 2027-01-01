@@ -1,6 +1,8 @@
 # Scripts
 
-Short files in [RBIScript](https://script.etworks.xyz/) that sort new mail, add your own buttons, or check what you're about to send. Open **Scripts**, add a ready-made one or write your own, and tick **On**.
+Short files in [RBIScript](https://script.etworks.xyz/) that sort new mail, add your own buttons, or check what you're about to send. Open **Rules and scripts**, add a ready-made one or write your own, and tick **On**.
+
+You don't need code for the everyday cases: **New rule** on the same page has a form for them. [Rules](Using-It#rules)
 
 They run while Thistle Mail is open. Mail that came while it was shut is looked at when you open it.
 
@@ -35,7 +37,7 @@ They're yours once added, so change what you like.
 
 ## Your first script, step by step
 
-1. Open **Scripts** and press **New script**.
+1. Open **Rules and scripts** and press **New script**.
 2. Change `"hello"` to a word that's in the subject of some mail you have.
 3. Press **Run on unread mail**. Matching messages get a star.
 4. Happy with it? Tick **On** and press **Save**.

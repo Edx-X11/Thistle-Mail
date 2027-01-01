@@ -550,3 +550,75 @@ func TestFoldersInOtherLanguages(t *testing.T) {
 		}
 	}
 }
+
+func TestSenders(t *testing.T) {
+	r := setup(t, true)
+	at := time.Now().Add(-time.Hour)
+	for i := 0; i < 1203; i++ {
+		r.s.Put("Archive", letter("Shop <News@Shop.example>", "Offer", "x", "List-Unsubscribe: <https://shop.example/u>\n"), at)
+	}
+	star := r.s.Put("Archive", letter("news@shop.example", "Keep me", "x"), at, `\Flagged`)
+	r.s.Put("Archive", letter("Morag <morag@example.com>", "Hi", "x"), at, `\Seen`)
+	l, more, err := r.e.Senders(r.id, "Archive")
+	if err != nil || more || len(l) != 2 {
+		t.Fatal(l, more, err)
+	}
+	s := l[0]
+	if s.Email != "news@shop.example" || s.Name != "Shop" || s.Count != 1204 || s.Kept != 1 || len(s.UIDs) != 1203 || s.Leave == 0 || s.Unread != 1204 || s.Size == 0 {
+		t.Fatalf("%+v", *s)
+	}
+	for _, u := range s.UIDs {
+		if u == star {
+			t.Fatal("a starred one would go too")
+		}
+	}
+	if l[1].Email != "morag@example.com" || l[1].Unread != 0 || l[1].Leave != 0 {
+		t.Fatalf("%+v", *l[1])
+	}
+	if _, err := r.e.Delete(r.id, "Archive", s.UIDs); err != nil {
+		t.Fatal(err)
+	}
+	if l, _, err = r.e.Senders(r.id, "Archive"); err != nil || len(l) != 2 || l[0].Count != 1 || l[1].Count != 1 {
+		t.Fatal("not all went, or too many", l, err)
+	}
+	if l, _, err := r.e.Senders(r.id, "Trash"); err != nil || len(l) == 0 || l[0].Count < 1203 {
+		t.Fatal(l, err)
+	}
+	if l, _, err := r.e.Senders(r.id, "Drafts"); err != nil || l == nil {
+		t.Fatal("an empty folder", l, err)
+	}
+}
+
+func TestReplied(t *testing.T) {
+	for how := 0; how < 2; how++ {
+		r := setup(t, true)
+		r.s.ASCII = how
+		sent := time.Now().Add(-48 * time.Hour)
+		ask := func(subject string) *Head {
+			t.Helper()
+			h, err := r.e.Replied(r.id, "<q1@example.com>", []string{"morag@example.com"}, subject, sent)
+			if err != nil {
+				t.Fatal(err)
+			}
+			return h
+		}
+		put := func(box, from, subject, more string, at time.Time) {
+			r.s.Put(box, letter(from, subject, "x", more+"Date: "+at.Format(time.RFC1123Z)+"\n"), at)
+		}
+		put("INBOX", "morag@example.com", "Re: Lunch?", "", sent.Add(-96*time.Hour)) // older than the question
+		put("INBOX", "morag@example.com", "Something else", "", sent.Add(time.Hour))
+		put("INBOX", "me@example.com", "Re: Lunch?", "In-Reply-To: <q1@example.com>\n", sent.Add(time.Hour)) // my own
+		put("INBOX", "other@example.com", "Re: Lunch?", "", sent.Add(time.Hour))
+		if h := ask("Lunch?"); h != nil {
+			t.Fatalf("took this for an answer: %+v", h)
+		}
+		put("Archive", "Kirsty <kirsty@example.com>", "Different words", "References: <a@b> <q1@example.com>\n", sent.Add(2*time.Hour))
+		if h := ask("Lunch?"); h == nil || h.From.Email != "kirsty@example.com" {
+			t.Fatal("missed an answer that's filed away", h)
+		}
+		put("INBOX", "Morag <morag@example.com>", "AW: Re: Lunch?", "", sent.Add(3*time.Hour)) // the server changed the ID of what was sent
+		if h := ask("Lunch?"); h == nil || h.Folder != "INBOX" {
+			t.Fatal("missed an answer with another ID", h)
+		}
+	}
+}

@@ -53,6 +53,30 @@ Open a message, or pick several with **X**, then archive them, delete them or se
 
 **Delete** moves mail to your provider's **Bin**. Deleting it from Bin, Junk or Drafts is for good, and it asks you first.
 
+### Rules
+
+**Rules and scripts** in the menu sorts new mail for you. Press **New rule**, say what to look for and what should happen, and save it. To start from a message you already have, open it and choose **Make a rule for mail like this** under **More**.
+
+![Making a rule](https://raw.githubusercontent.com/Edx-X11/Thistle-Mail/main/docs/rule.png)
+
+Tick **Use it on what's in the inbox now, too** to tidy up what's already there. Each rule is a small script underneath, and you can turn it into [one of your own](Scripts) when you want more than the form offers.
+
+Rules work while Thistle Mail is open. Mail that came while it was closed is sorted when you next open it.
+
+### Blocking someone
+
+Open a message from them and choose **Block this sender** under **More**. Their mail goes to Junk from then on, and you aren't told about it. You can block everyone at a domain too, except at the big free ones such as gmail.com. To let someone back in, go to **Rules and scripts, Blocked senders**.
+
+This happens on your device, so on other devices their mail still shows until Thistle Mail has moved it.
+
+### Clearing out by sender
+
+Press the three dots above a list and choose **Clear out by sender**. You see who fills the folder, by number of messages, space, unread mail or how long they've been quiet. From there you can archive or delete everything from one sender, unsubscribe, or block them. Starred messages always stay.
+
+![Who fills the inbox](https://raw.githubusercontent.com/Edx-X11/Thistle-Mail/main/docs/senders.png)
+
+It counts the newest 10,000 messages in the folder.
+
 ### On a touch screen
 
 Swipe a message to the right to archive it, or to the left to delete it. Choose something else for each direction under **Settings**.
@@ -80,6 +104,7 @@ Under **More** there's:
 - **Ask people to something**, which adds a date they can say yes or no to. [Invitations](Invitations)
 - **Saved texts**, for things you write often. Save what you've written, and put it in again next time.
 - **Send later**, at a time you choose. Thistle Mail has to be open then, because no server of ours keeps it for you. If it's closed, the message goes when you next open it.
+- **Remind me if nobody replies**, after as many days as you say. Thistle Mail looks for an answer first and only speaks up when there isn't one. What you're waiting for is under **Later**.
 - **Save draft**.
 
 Something that couldn't be sent waits in the **Outbox** with the reason beside it. If the connection drops at the very last moment, Thistle Mail doesn't try again by itself, because the message may already have gone. Look in Sent first.

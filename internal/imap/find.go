@@ -220,6 +220,19 @@ func (w Words) Match(from, to, cc, subject string, text func() string) bool {
 	return true
 }
 
+// Answers finds the messages that say they answer one with this ID.
+func (c *Client) Answers(id string) ([]uint32, error) {
+	if len(id) < 3 || !english(id) {
+		return nil, nil
+	}
+	us, err := c.find(c.Do("UID SEARCH OR HEADER IN-REPLY-TO " + quote(id) + " HEADER REFERENCES " + quote(id)))
+	var no *Error
+	if errors.As(err, &no) { // not every server can look there
+		return nil, nil
+	}
+	return us, err
+}
+
 func (c *Client) ask(q Query) ([]uint32, error) {
 	l := q.lines()
 	i := 0

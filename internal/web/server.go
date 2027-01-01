@@ -476,6 +476,16 @@ func (s *Server) Do(ctx context.Context, name string, body io.Reader) (any, erro
 		return e.Unread(q.Account, q.Folders)
 	case "list":
 		return e.List(q.Account, q.Folder, q.N, q.Saved)
+	case "senders":
+		l, more, err := e.Senders(q.Account, q.Folder)
+		return map[string]any{"senders": l, "more": more}, err
+	case "replied":
+		at, err := time.Parse(time.RFC3339, q.What)
+		if err != nil {
+			return nil, err
+		}
+		h, err := e.Replied(q.Account, q.ID, q.Folders, q.Text, at)
+		return map[string]any{"reply": h}, err
 	case "search":
 		return e.Search(q.Account, q.Folder, q.Text)
 	case "ready":
@@ -511,7 +521,7 @@ func (s *Server) Do(ctx context.Context, name string, body io.Reader) (any, erro
 		if err != nil {
 			return nil, err
 		}
-		return map[string]string{"id": o.ID}, nil
+		return map[string]string{"id": o.ID, "message": o.Draft.ID}, nil
 	case "outbox":
 		return e.Outbox(), nil
 	case "cancel":
