@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	stdmime "mime"
 	"mime/quotedprintable"
 	"net/mail"
@@ -60,7 +61,12 @@ func Check(e string) error {
 func list(as []Address) string {
 	s := make([]string, len(as))
 	for i, a := range as {
-		s[i] = (&mail.Address{Name: oneLine(a.Name), Address: a.Email}).String()
+		s[i] = (&mail.Address{Address: a.Email}).String()
+		if n := oneLine(a.Name); pack(n) {
+			s[i] = encode(n) + " " + s[i]
+		} else if n != "" {
+			s[i] = (&mail.Address{Name: n, Address: a.Email}).String()
+		}
 	}
 	return strings.Join(s, ",\r\n ")
 }
@@ -72,8 +78,62 @@ func field(b *bytes.Buffer, k, v string) {
 }
 
 func fold(s string) string {
-	e := stdmime.QEncoding.Encode("utf-8", oneLine(s))
-	return strings.ReplaceAll(e, "?= =?", "?=\r\n =?")
+	if s = oneLine(s); pack(s) {
+		return encode(s)
+	}
+	return s
+}
+
+// pack says whether a line has to be encoded: for its letters, its length, or because it looks as if it already were.
+func pack(s string) bool {
+	return len(s) > 300 || strings.Contains(s, "=?") || strings.IndexFunc(s, func(r rune) bool { return r >= 0x7f }) >= 0
+}
+
+// encode writes a line as encoded words, each short enough and none with a letter cut in half. Mostly plain text stays
+// readable in programs that don't decode it.
+func encode(s string) string {
+	plain := 0
+	for i := 0; i < len(s); i++ {
+		if c := s[i]; c < 0x80 && safe(c) || c == ' ' {
+			plain++
+		}
+	}
+	q := plain*3 > len(s)*2
+	var out []string
+	var w strings.Builder
+	n := 0
+	end := func() {
+		if n > 0 && q {
+			out = append(out, "=?utf-8?q?"+w.String()+"?=")
+		} else if n > 0 {
+			out = append(out, "=?utf-8?b?"+base64.StdEncoding.EncodeToString([]byte(w.String()))+"?=")
+		}
+		w.Reset()
+		n = 0
+	}
+	for _, r := range strings.ToValidUTF8(s, "\ufffd") {
+		b := string(r)
+		if q && r == ' ' {
+			b = "_"
+		} else if q && (r >= 0x80 || !safe(byte(r))) {
+			b = ""
+			for _, c := range []byte(string(r)) {
+				b += fmt.Sprintf("=%02X", c)
+			}
+		}
+		if most := 60; q && n+len(b) > most || !q && n+len(b) > most*3/4 {
+			end()
+		}
+		w.WriteString(b)
+		n += len(b)
+	}
+	end()
+	return strings.Join(out, "\r\n ")
+}
+
+// safe letters can stand in an encoded name as they are.
+func safe(c byte) bool {
+	return c >= '0' && c <= '9' || c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z' || strings.IndexByte("!*+-/", c) >= 0
 }
 
 // Everyone lists who a message goes to, each once.
@@ -123,7 +183,7 @@ func (d *Draft) Write(keepBcc bool) ([]byte, error) {
 		field(&b, "References", strings.Join(refs, "\r\n "))
 	}
 	if d.Patch != "" {
-		field(&b, "X-Thistle-Patch", stdmime.QEncoding.Encode("utf-8", oneLine(d.Patch)))
+		field(&b, "X-Thistle-Patch", fold(d.Patch))
 	}
 	b.WriteString("MIME-Version: 1.0\r\n")
 
@@ -181,6 +241,37 @@ func leaf(b *bytes.Buffer, kind, s string) {
 	w.Close()
 }
 
+// filename is always in quotes: some programs trip over a bare one with an apostrophe in it.
+func filename(s string) string {
+	if s == "" {
+		return ""
+	}
+	if !pack(s) && !strings.Contains(s, "%") { // a name with %20 in it would be taken for a web address
+		return ";\r\n filename=\"" + strings.NewReplacer(`\`, `\\`, `"`, `\"`).Replace(s) + `"`
+	}
+	var lines []string
+	l := "utf-8''"
+	for _, c := range []byte(s) {
+		if len(l) > 60 {
+			lines, l = append(lines, l), ""
+		}
+		if c >= '0' && c <= '9' || c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z' || strings.IndexByte(".-_", c) >= 0 {
+			l += string(rune(c))
+		} else {
+			l += fmt.Sprintf("%%%02X", c)
+		}
+	}
+	lines = append(lines, l)
+	if len(lines) == 1 {
+		return ";\r\n filename*=" + l
+	}
+	out := ""
+	for i, l := range lines {
+		out += fmt.Sprintf(";\r\n filename*%d*=%s", i, l)
+	}
+	return out
+}
+
 func attach(fs []File) (out []func(*bytes.Buffer)) {
 	for _, f := range fs {
 		f := f // each attachment its own, in older Go too
@@ -193,8 +284,11 @@ func attach(fs []File) (out []func(*bytes.Buffer)) {
 			if f.CID != "" {
 				disp = "inline"
 			}
+			if pack(name) { // for older programs, which look here
+				kind += ";\r\n name=\"" + encode(name) + "\""
+			}
 			field(b, "Content-Type", kind)
-			field(b, "Content-Disposition", stdmime.FormatMediaType(disp, map[string]string{"filename": name}))
+			field(b, "Content-Disposition", disp+filename(name))
 			if f.CID != "" {
 				field(b, "Content-ID", "<"+strings.Trim(oneLine(f.CID), "<> ")+">")
 			}

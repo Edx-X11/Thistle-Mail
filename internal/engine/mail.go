@@ -120,6 +120,9 @@ func (e *Engine) refresh(c *imap.Client, id, folder string, n uint32) ([]Head, e
 	}
 	e.cacheMu.Lock()
 	defer e.cacheMu.Unlock()
+	if err := e.life.Err(); err != nil { // closing: nobody would hear about the new ones, so leave them for next time
+		return nil, err
+	}
 	return fresh, e.st.Put("heads/"+id+"/"+folder, now)
 }
 

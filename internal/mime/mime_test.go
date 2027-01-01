@@ -31,6 +31,9 @@ func TestAddresses(t *testing.T) {
 	if len(a) != 3 || a[0].Name != "MacLeod, Morag" || a[1].Name != "Jürgen" || a[2].Email != "plain@example.org" {
 		t.Fatalf("%+v", a)
 	}
+	if a = Addresses(`=?gb2312?B?xOOjrEE=?= <a@example.com>, =?utf-8?q?x\_(y,_z)?= <b@example.com>, "=?utf-8?q?G=C3=BC?=, x" <c@example.com>`); len(a) != 3 || a[0].Name != "=?gb2312?B?xOOjrEE=?=" || a[1].Name != `x\ (y, z)` || a[2].Name != "Gü, x" {
+		t.Fatalf("encoded: %+v", a)
+	}
 	if a = Addresses("Broken [Team] <team@example.com>, b@example.com"); len(a) != 2 || a[0].Email != "team@example.com" {
 		t.Fatalf("loose: %+v", a)
 	}

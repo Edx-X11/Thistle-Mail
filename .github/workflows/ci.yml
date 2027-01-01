@@ -17,6 +17,7 @@ jobs:
         with: { node-version: 22 }
       - run: test -z "$(gofmt -l .)" && go vet ./... && go test -race ./...
       - run: node tests/scripts.mjs && for z in Europe/Berlin America/New_York Australia/Sydney UTC; do TZ=$z node tests/invites.mjs || exit 1; done
+      - run: mkdir mails && python3 tests/letters/make.py mails $RANDOM 3000 && go run ./tests/letters mails 3000 | node tests/letters/check.mjs mails && python3 tests/letters/back.py $RANDOM 2000 && rm -r mails
       - run: go build -o build/ ./cmd/thistle-mail ./tests/fakemail && python3 tests/cli.py build/thistle-mail build/fakemail
       - run: go test ./internal/imap -fuzz FuzzReplies -fuzztime 30s && go test ./internal/mime -fuzz FuzzRead -fuzztime 30s
   browsers:

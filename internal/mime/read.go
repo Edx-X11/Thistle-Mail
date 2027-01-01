@@ -124,21 +124,42 @@ type Address struct {
 
 var loose = regexp.MustCompile(`[^\s<>",;:()]+@[^\s<>",;:()]+`)
 
+var run = regexp.MustCompile(`^=\?[^?\s]+\?[bBqQ]\?[^?]*\?=(\s+=\?[^?\s]+\?[bBqQ]\?[^?]*\?=)*`)
+
+// quoteWords puts quotes around encoded names, so that signs inside them that don't belong there, and character sets only
+// the page knows, don't stop the line from being read.
+func quoteWords(s string) string {
+	if !strings.Contains(s, "=?") {
+		return s
+	}
+	var o strings.Builder
+	in := false
+	for i := 0; i < len(s); i++ {
+		switch {
+		case s[i] == '\\' && in && i+1 < len(s):
+			o.WriteByte(s[i])
+			i++
+		case s[i] == '"':
+			in = !in
+		case !in && s[i] == '=':
+			if w := run.FindString(s[i:]); w != "" {
+				o.WriteString(`"` + strings.NewReplacer(`\`, `\\`, `"`, `\"`).Replace(w) + `"`)
+				i += len(w) - 1
+				continue
+			}
+		}
+		o.WriteByte(s[i])
+	}
+	return o.String()
+}
+
 // Addresses reads a From, To or Cc line. Lines that break the rules still give their addresses.
 func Addresses(s string) []Address {
 	out := []Address{}
 	if strings.TrimSpace(s) == "" {
 		return out
 	}
-	p := mail.AddressParser{WordDecoder: &stdmime.WordDecoder{CharsetReader: func(cs string, r io.Reader) (io.Reader, error) {
-		b, err := io.ReadAll(r)
-		t, ok := Decode(cs, b)
-		if !ok {
-			return nil, io.ErrUnexpectedEOF
-		}
-		return strings.NewReader(t), err
-	}}}
-	if l, err := p.ParseList(s); err == nil {
+	if l, err := mail.ParseAddressList(quoteWords(s)); err == nil {
 		for _, a := range l {
 			out = append(out, Address{Words(a.Name), a.Address})
 		}
@@ -310,8 +331,10 @@ func params(s string) (string, map[string]string) {
 	return strings.ToLower(strings.TrimSpace(f[0])), p
 }
 
-func fileName(s string) string {
-	s = strings.ReplaceAll(Words(s), `\`, "/")
+func fileName(s string) string { return tidyName(Words(s)) }
+
+func tidyName(s string) string {
+	s = strings.ReplaceAll(s, `\`, "/")
 	s = path.Base(s)
 	s = strings.Map(func(r rune) rune {
 		if r < 0x20 || r == 0x7f || r >= 0x202a && r <= 0x202e || r >= 0x2066 && r <= 0x2069 || r == 0x200e || r == 0x200f || strings.ContainsRune(`/\:*?"<>|`, r) {
@@ -357,8 +380,11 @@ func (m *Message) walk(h Header, body []byte, depth int, digest bool) {
 	if name == "" {
 		name = ps["name"]
 	}
-	if u, err := url.PathUnescape(name); err == nil && strings.Contains(name, "%20") && !strings.Contains(strings.ToLower(h.Get("Content-Disposition")+h.Get("Content-Type")), "name*") { // those written name*= are decoded already
-		name = u
+	if !strings.Contains(strings.ToLower(h.Get("Content-Disposition")+h.Get("Content-Type")), "name*") { // those written name*= are decoded already
+		if u, err := url.PathUnescape(name); err == nil && strings.Contains(name, "%20") {
+			name = u
+		}
+		name = Words(name)
 	}
 	data := Transfer(h.Get("Content-Transfer-Encoding"), body)
 	if disp != "attachment" && name == "" && (kind == "text/plain" || kind == "text/html") {
@@ -389,7 +415,7 @@ func (m *Message) walk(h Header, body []byte, depth int, digest bool) {
 		}
 		return
 	}
-	if name = fileName(name); name == "" {
+	if name = tidyName(name); name == "" {
 		switch {
 		case kind == "message/rfc822":
 			name = "message.eml"
