@@ -45,7 +45,12 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with: { name: linux-x64, path: p }
-      - run: docker run --rm -v "$PWD/p:/p:ro" ${{ matrix.image }} sh -c "set -e; ${{ matrix.run }}; PATH=\$PATH:/usr/local/bin; thistle-mail --version; thistle-mail list 2>&1 | grep 'no account'"
+      - run: | # a distribution's own servers are sometimes down for a minute, and a fault of ours fails every time
+          for try in 1 2 3; do
+            docker run --rm -v "$PWD/p:/p:ro" ${{ matrix.image }} sh -c "set -e; ${{ matrix.run }}; PATH=\$PATH:/usr/local/bin; thistle-mail --version; thistle-mail list 2>&1 | grep 'no account'" && exit 0
+            echo "::warning::try $try failed"; sleep 90
+          done
+          exit 1
   linux-window:
     needs: linux
     runs-on: ubuntu-24.04
