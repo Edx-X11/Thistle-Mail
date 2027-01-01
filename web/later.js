@@ -17,7 +17,8 @@ const Later = (() => {
   async function letGo(id) { const n = hopes.length; hopes = hopes.filter(x => x.id !== id); if (hopes.length !== n) { await putHopes(); App.redraw(); } }
   const answer = x => api('replied', { account: x.account, id: x.msg, folders: x.to.map(a => a.email), text: x.subject, what: new Date(x.sent).toISOString() }).then(r => r.reply);
   /** When the time is up it looks for an answer first, and only speaks when there's none. */
-  async function watch() {
+  let looking = null; const watch = () => looking ||= look().finally(() => { looking = null; }); // one look at a time, or it would say everything twice
+  async function look() {
     clearTimeout(hopeTimer); for (const x of hopes.filter(x => !x.due && x.until <= Date.now())) {
       if (App.outbox.some(o => o.id === x.id)) { x.until = Date.now() + 36e5; continue; } // it hasn't gone yet itself
       let got; try { got = await answer(x); } catch { x.until = Date.now() + 9e5; continue; } // offline: look again in a while

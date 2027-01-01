@@ -103,6 +103,23 @@ func bare(subject string) string {
 	return strings.ToLower(strings.Join(strings.Fields(again.ReplaceAllString(subject, "")), " "))
 }
 
+// automatic says which of these no person wrote: out-of-office replies, and notices that something couldn't be delivered.
+func automatic(c *imap.Client, hs []*Head) (map[uint32]bool, error) {
+	var us []uint32
+	for _, h := range hs {
+		us = append(us, h.UID)
+	}
+	its, err := c.Fetch(imap.Set(us), "(UID BODY.PEEK[HEADER.FIELDS (AUTO-SUBMITTED X-AUTOREPLY X-AUTORESPOND PRECEDENCE RETURN-PATH)])", true)
+	out := map[uint32]bool{}
+	for _, it := range its {
+		h, _ := mime.Split([]byte(it.Body["HEADER"]))
+		how := strings.ToLower(strings.TrimSpace(h.Get("Auto-Submitted")))
+		out[it.UID] = how != "" && !strings.HasPrefix(how, "no") || h.Get("X-Autoreply") != "" || h.Get("X-Autorespond") != "" ||
+			strings.EqualFold(strings.TrimSpace(h.Get("Precedence")), "auto_reply") || strings.TrimSpace(h.Get("Return-Path")) == "<>"
+	}
+	return out, err
+}
+
 // Replied finds an answer to a message that was sent. Some servers give what you send another ID, so an answer with the
 // same subject from someone it went to counts too.
 func (e *Engine) Replied(id, msg string, to []string, subject string, since time.Time) (*Head, error) {
@@ -149,15 +166,23 @@ func (e *Engine) Replied(id, msg string, to []string, subject string, since time
 			for _, u := range us[:sure] {
 				ids[u] = true
 			}
+			var found []*Head
 			for _, h := range hs {
 				if own[strings.ToLower(h.From.Email)] || h.Date.Before(since.Add(-time.Minute)) || !ids[h.UID] && (bare(h.Subject) != bare(subject) || bare(subject) == "") {
 					continue
 				}
-				if best == nil || h.Date.Before(best.Date) {
+				found = append(found, h)
+			}
+			if len(found) == 0 {
+				return nil
+			}
+			robots, err := automatic(c, found)
+			for _, h := range found {
+				if !robots[h.UID] && (best == nil || h.Date.Before(best.Date)) {
 					best = h
 				}
 			}
-			return nil
+			return err
 		})
 		if err != nil {
 			return nil, err

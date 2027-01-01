@@ -609,10 +609,13 @@ func TestReplied(t *testing.T) {
 		put("INBOX", "morag@example.com", "Something else", "", sent.Add(time.Hour))
 		put("INBOX", "me@example.com", "Re: Lunch?", "In-Reply-To: <q1@example.com>\n", sent.Add(time.Hour)) // my own
 		put("INBOX", "other@example.com", "Re: Lunch?", "", sent.Add(time.Hour))
+		for i, auto := range []string{"Auto-Submitted: auto-replied\n", "X-Autoreply: yes\n", "Precedence: auto_reply\n", "Return-Path: <>\n"} { // away, and couldn't be delivered
+			put("INBOX", "morag@example.com", "Automatic reply: Lunch?", "In-Reply-To: <q1@example.com>\n"+auto, sent.Add(time.Duration(i+1)*time.Minute))
+		}
 		if h := ask("Lunch?"); h != nil {
 			t.Fatalf("took this for an answer: %+v", h)
 		}
-		put("Archive", "Kirsty <kirsty@example.com>", "Different words", "References: <a@b> <q1@example.com>\n", sent.Add(2*time.Hour))
+		put("Archive", "Kirsty <kirsty@example.com>", "Different words", "Auto-Submitted: no\nReferences: <a@b> <q1@example.com>\n", sent.Add(2*time.Hour))
 		if h := ask("Lunch?"); h == nil || h.From.Email != "kirsty@example.com" {
 			t.Fatal("missed an answer that's filed away", h)
 		}

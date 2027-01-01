@@ -26,6 +26,7 @@ with sync_playwright() as pw:
     def move():
         for _ in range(20): p.keyboard.press('j')
     timed('twenty steps down that list', 4, move)
+    timed('counting who sent the newest 10,000', 8, lambda: check(p.evaluate("api('senders', { account: App.accounts()[0].id, folder: 'INBOX' }).then(r => r.more && r.senders.reduce((n, s) => n + s.count, 0))") == 10000, 'all of them are counted'))
     timed('searching all of it', 6, lambda: (p.fill('#q', 'number 777'), p.press('#q', 'Enter'), p.wait_for_selector('.row:has-text("Old message 777")')))
     fake.stdin.write('english\n'); fake.stdin.flush()
     timed('a word the server refuses', 6, lambda: (p.fill('#q', 'grüße'), p.press('#q', 'Enter'), p.wait_for_selector('.row:has-text("Grüße aus Dresden")'), p.wait_for_selector('.partly')))

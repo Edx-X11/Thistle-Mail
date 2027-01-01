@@ -89,6 +89,30 @@ func TestRealServer(t *testing.T) {
 			t.Fatal(q, h, err)
 		}
 	}
+	// who fills the inbox, and finding an answer by its headers
+	who, _, err := e.Senders(a.ID, "INBOX")
+	if err != nil || len(who) == 0 || !strings.EqualFold(who[0].Email, user) || who[0].Kept == 0 || who[0].Size < 300000 {
+		t.Fatalf("%+v %v", who, err)
+	}
+	asked := "<" + newID() + "@example.com>"
+	if _, err := e.Send(Outgoing{Account: a.ID, Draft: mime.Draft{To: d.To, Subject: "Answer", Text: "x", InReplyTo: asked, References: []string{asked}}}); err != nil {
+		t.Fatal(err)
+	}
+	wait("mail", func(v any) bool { return len(v.(map[string]any)["new"].([]Head)) > 0 })
+	if err := e.with(a.ID, "INBOX", false, func(c *imap.Client) error {
+		if us, err := c.Answers(asked); err != nil || len(us) != 1 {
+			t.Errorf("answers: %v %v", us, err)
+		}
+		if us, err := c.Answers("<nobody@example.com>"); err != nil || len(us) != 0 {
+			t.Errorf("answers to nothing: %v %v", us, err)
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if h, err := e.Replied(a.ID, asked, []string{"who@example.com"}, "Question", time.Now().Add(-time.Hour)); err != nil || h != nil {
+		t.Fatal("my own mail isn't an answer", h, err)
+	}
 	fs, err := e.Folders(a.ID, true)
 	if err != nil {
 		t.Fatal(err)
