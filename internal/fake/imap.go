@@ -139,6 +139,18 @@ func (s *Server) put(b *Box, raw []byte, at time.Time, flags []string) uint32 {
 }
 
 // Look gives a copy of a folder's messages.
+// Renumber gives every message in a folder a new number, as servers do after a repair.
+func (s *Server) Renumber(box string) {
+	s.mu.Lock()
+	b := s.box(box)
+	b.Validity++
+	for i, m := range b.Msgs {
+		m.UID = uint32(len(b.Msgs) - i)
+	}
+	slices.SortFunc(b.Msgs, func(a, b *Msg) int { return int(a.UID) - int(b.UID) })
+	s.mu.Unlock()
+}
+
 func (s *Server) Look(box string) []Msg {
 	s.mu.Lock()
 	defer s.mu.Unlock()

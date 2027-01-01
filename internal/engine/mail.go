@@ -479,6 +479,22 @@ func (e *Engine) Search(id, folder, text string) ([]Head, error) {
 	return out[:old.Min(len(out), most)], nil
 }
 
+// numbered is with, for changing messages by their numbers. When a server has numbered a folder anew since it was last
+// listed, the old numbers belong to other messages, so nothing is done.
+func (e *Engine) numbered(id, folder string, once bool, f func(*imap.Client) error) error {
+	e.cacheMu.Lock()
+	v := e.cached(id, folder).Validity
+	e.cacheMu.Unlock()
+	return e.with(id, folder, once, func(c *imap.Client) error {
+		if v != 0 && c.Box.UIDValidity != v {
+			return errRenumbered
+		}
+		return f(c)
+	})
+}
+
+var errRenumbered = &imap.Error{Status: "NO", Text: "This folder changed on the server. Refresh it and try again."}
+
 func (e *Engine) raw(id, folder string, uid uint32) ([]byte, error) {
 	e.cacheMu.Lock()
 	v := e.cached(id, folder).Validity
@@ -492,7 +508,7 @@ func (e *Engine) raw(id, folder string, uid uint32) ([]byte, error) {
 	var b []byte
 	err := e.with(id, folder, false, func(c *imap.Client) error {
 		if v != 0 && c.Box.UIDValidity != v {
-			return &imap.Error{Status: "NO", Text: "This folder changed on the server. Refresh it and try again."}
+			return errRenumbered
 		}
 		v = c.Box.UIDValidity
 		its, err := c.Fetch(imap.Set([]uint32{uid}), "(UID BODY.PEEK[])", true)
@@ -598,7 +614,7 @@ func (e *Engine) Mark(id, folder string, uids []uint32, what string, on bool) er
 	if fl == "" || len(uids) == 0 {
 		return errors.New("nothing to mark")
 	}
-	err := e.with(id, folder, false, func(c *imap.Client) error { return c.Flag(uids, fl, on) })
+	err := e.numbered(id, folder, false, func(c *imap.Client) error { return c.Flag(uids, fl, on) })
 	if err == nil {
 		e.edit(id, folder, func(c *cache) {
 			for _, u := range uids {
@@ -641,7 +657,7 @@ func (e *Engine) Move(id, folder string, uids []uint32, to, role string) (string
 	if to == folder {
 		return to, errors.New("it's already there")
 	}
-	err := e.with(id, folder, true, func(c *imap.Client) error {
+	err := e.numbered(id, folder, true, func(c *imap.Client) error {
 		if make != "" {
 			if err := c.Create(make); err != nil {
 				return err
@@ -680,7 +696,7 @@ func (e *Engine) Delete(id, folder string, uids []uint32) (forGood bool, err err
 		_, err := e.Move(id, folder, uids, "", "trash")
 		return false, err
 	}
-	err = e.with(id, folder, false, func(c *imap.Client) error { return each(uids, c.Delete) })
+	err = e.numbered(id, folder, false, func(c *imap.Client) error { return each(uids, c.Delete) })
 	if err == nil {
 		e.gone(id, folder, uids)
 	}
