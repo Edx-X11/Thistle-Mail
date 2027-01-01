@@ -164,9 +164,15 @@ func (q Query) lines() []string {
 	return append(out, cmd)
 }
 
+// news asks what has changed. Until then a server may search as if the newest mail weren't there.
+func (c *Client) news() error { _, err := c.Do("NOOP"); return err }
+
 // Find looks for messages on the server, oldest first. Microsoft's servers turn away every search with a letter outside
 // English in it. Then the words they can take still narrow it down, and left holds the ones to check afterwards.
 func (c *Client) Find(q Query) (us []uint32, left Words, err error) {
+	if err = c.news(); err != nil {
+		return nil, nil, err
+	}
 	us, err = c.ask(q)
 	var no *Error
 	if !errors.As(err, &no) {
@@ -224,6 +230,9 @@ func (w Words) Match(from, to, cc, subject string, text func() string) bool {
 func (c *Client) Answers(id string) ([]uint32, error) {
 	if len(id) < 3 || !english(id) {
 		return nil, nil
+	}
+	if err := c.news(); err != nil {
+		return nil, err
 	}
 	us, err := c.find(c.Do("UID SEARCH OR HEADER IN-REPLY-TO " + quote(id) + " HEADER REFERENCES " + quote(id)))
 	var no *Error

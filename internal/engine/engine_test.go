@@ -625,3 +625,22 @@ func TestReplied(t *testing.T) {
 		}
 	}
 }
+
+// A connection that has been sitting in a folder has to ask for news before it searches, or it misses the newest mail.
+func TestSearchSeesNewMail(t *testing.T) {
+	both(t, func(t *testing.T, r *rig) {
+		r.list("INBOX")
+		r.s.Put("INBOX", letter("Kirsty <kirsty@example.com>", "Brand new", "x"), time.Now())
+		for _, q := range []string{"subject:brand", "from:kirsty"} {
+			if h, err := r.e.Search(r.id, "INBOX", q); err != nil || len(h) != 1 {
+				t.Fatal(q, h, err)
+			}
+			r.list("INBOX")
+		}
+		r.s.Put("INBOX", letter("Ailsa <ailsa@example.com>", "Newer", "x"), time.Now())
+		l, _, err := r.e.Senders(r.id, "INBOX")
+		if err != nil || len(l) != 3 {
+			t.Fatal(l, err)
+		}
+	})
+}

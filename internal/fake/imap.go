@@ -318,6 +318,7 @@ func matches(m *Msg, a []string) bool {
 
 func (s *Server) imap(c net.Conn) {
 	r, in, box, told := bufio.NewReader(c), false, (*Box)(nil), 0
+	saw := uint32(0)
 	say := func(f string, a ...any) { fmt.Fprintf(c, f+"\r\n", a...) }
 	line := func() string { l, _ := r.ReadString('\n'); return strings.TrimRight(l, "\r\n") }
 	say("* OK [CAPABILITY IMAP4rev1] Fake mail, for tests")
@@ -438,7 +439,7 @@ func (s *Server) imap(c net.Conn) {
 			box = s.box(args(rest)[0])
 			if box != nil {
 				say("* FLAGS (\\Seen \\Flagged)\r\n* %d EXISTS\r\n* 0 RECENT\r\n* OK [UIDVALIDITY %d] fine", len(box.Msgs), box.Validity)
-				told = len(box.Msgs)
+				told, saw = len(box.Msgs), box.Next
 			}
 			s.mu.Unlock()
 			if box == nil {
@@ -471,6 +472,7 @@ func (s *Server) imap(c net.Conn) {
 			if box != nil {
 				s.mu.Lock()
 				say("* %d EXISTS", len(box.Msgs))
+				saw = box.Next
 				s.mu.Unlock()
 			}
 		case "FETCH":
@@ -574,7 +576,7 @@ func (s *Server) imap(c net.Conn) {
 			s.mu.Lock()
 			o := "* SEARCH"
 			for _, m := range box.Msgs {
-				if matches(m, args(rest)) {
+				if m.UID < saw && matches(m, args(rest)) { // like Dovecot, a search leaves out what this connection hasn't been told about
 					o += fmt.Sprintf(" %d", m.UID)
 				}
 			}
