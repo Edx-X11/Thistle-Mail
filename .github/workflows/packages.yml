@@ -38,7 +38,7 @@ jobs:
           - { image: 'ubuntu:latest', run: 'apt-get update -qq && apt-get install -qqy /p/*amd64.deb' }
           - { image: 'fedora:latest', run: 'dnf install -qy /p/*x86_64.rpm' }
           - { image: 'opensuse/tumbleweed', run: 'zypper -qn install --allow-unsigned-rpm /p/*x86_64.rpm || [ $? = 106 ]' }
-          - { image: 'rockylinux/rockylinux:10', run: 'dnf install -qy /p/*x86_64.rpm' }
+          - { image: 'rockylinux/rockylinux:10', run: 'dnf install -qy /p/*x86_64.rpm || { sed -i -e s/^mirrorlist=/#mirrorlist=/ -e s/^#baseurl=/baseurl=/ /etc/yum.repos.d/rocky*.repo; dnf install -qy /p/*x86_64.rpm; }' } # its list of mirrors is sometimes empty
           - { image: 'archlinux:latest', run: 'pacman -Syu --noconfirm >/dev/null && pacman -U --noconfirm /p/*x86_64.pkg.tar.zst' }
           - { image: 'alpine:latest', run: 'apk add --allow-untrusted /p/*x86_64.apk' }
           - { image: 'ghcr.io/void-linux/void-glibc-full:latest', run: 'cd /tmp && tar xzf /p/*linux-amd64.tar.gz && cd thistle-mail-* && sh install.sh' }
