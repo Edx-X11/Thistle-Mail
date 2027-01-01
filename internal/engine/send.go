@@ -174,6 +174,7 @@ func (e *Engine) deliver(o *Outgoing) {
 	default:
 		var w smtp.Who
 		if w, err = e.who(a); err == nil {
+			e.outgoing(a, w)
 			err = smtp.Send(a.SMTP, w, o.Draft.From.Email, o.Draft.Everyone(), msg)
 		}
 		if switchedOff(a, err) {

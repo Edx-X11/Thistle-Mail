@@ -43,4 +43,13 @@ GitHub also runs it against Dovecot, Postfix and GreenMail, in Chromium, Firefox
 
 Write `docs/news/<version>.md`, then change `VERSION` on `main`. Everything is built, tested and published by itself.
 
-For Android updates to install over each other, the release needs a signing key in the secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` and `ANDROID_KEY_ALIAS`.
+**Make the Android key first, once.** Android only takes an update that's signed with the same key as the app someone has. On a Mac or Linux with Java:
+
+```sh
+curl -fsSLO https://raw.githubusercontent.com/Edx-X11/Thistle-Mail/main/android/key.sh
+sh key.sh
+```
+
+It makes the key in `thistle-mail-key` in your home folder, and then either gives it to GitHub for you (with the `gh` tool signed in) or tells you which three secrets to add. Back up that folder somewhere private. If it's lost, nobody can update the Android app any more.
+
+Until the key is there, releases leave the Android app out and say so.

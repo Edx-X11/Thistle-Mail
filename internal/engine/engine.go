@@ -453,7 +453,7 @@ func (e *Engine) dial(ctx context.Context, a *Account) (*imap.Client, error) {
 	if err != nil {
 		return nil, err
 	}
-	c, err := imap.Dial(ctx, a.IMAP, func(pin string) { a.IMAP.Pin = pin })
+	c, err := e.connect(ctx, a)
 	if err != nil {
 		return nil, err
 	}

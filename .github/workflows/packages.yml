@@ -108,6 +108,7 @@ jobs:
       - uses: actions/setup-go@v5
         with: { go-version: stable }
       - run: apple/mac/build.sh && mkdir shots
+      - run: sh android/key.sh "$RUNNER_TEMP/k" </dev/null && keytool -list -keystore "$RUNNER_TEMP/k/key.jks" -storepass:file "$RUNNER_TEMP/k/password.txt" | grep thistle-mail # the key maker, on the kind of computer it's for
       - run: python3 tests/window.py shots/mac.png "build/mac/Thistle Mail.app/Contents/MacOS/ThistleMail"
       - name: An older one brings itself up to date
         run: |
