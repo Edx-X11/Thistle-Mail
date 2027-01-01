@@ -13,6 +13,7 @@ Every day
 - [Invitations](Invitations)
 - [Moving](Moving)
 - [Settings](Settings)
+- [Updating](Updating)
 - [Sealed messages](Sealed-Messages)
 - [The Patch](The-Patch)
 - [Feeds](Feeds)

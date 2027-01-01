@@ -410,6 +410,10 @@ func (s *Server) Do(ctx context.Context, name string, body io.Reader) (any, erro
 		}
 		a, err := e.MicrosoftFinish(q.ID, *q.New)
 		return map[string]any{"account": a}, err
+	case "bridge":
+		return findBridge(), nil
+	case "bridge-open":
+		return ok, openBridge()
 	case "update": // is there a newer one?
 		if s.Up == nil {
 			return nil, errors.New("this copy can't look for updates")

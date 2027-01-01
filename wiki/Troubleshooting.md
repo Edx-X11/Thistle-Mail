@@ -11,7 +11,7 @@
 | Google signs you out every 7 days | The client ID is still in testing. Press **Publish app** in Google's console, under Audience |
 | **This build has no ... client ID** | Make one, free, or use an app password where there is one. [How](Signing-In#client-ids) |
 | **Check the server's name, port and security** | Copy these from your provider's help pages. 993 and 465 go with TLS, 587 and 143 with STARTTLS |
-| **Proton Mail Bridge isn't running** | Start Bridge on the same computer. It needs a paid Proton plan |
+| **Proton Mail Bridge isn't running** | Start Bridge on the same computer. Press **Start it** beside the account. It needs a paid Proton plan |
 | **... is busy and asked for a break** | Nothing to fix. Your provider limits how often apps may ask, and another app on the same account counts too. Thistle Mail waits as long as it was told and carries on by itself |
 | **...has a different certificate** | You reinstalled Bridge. Remove the account and add it again |
 

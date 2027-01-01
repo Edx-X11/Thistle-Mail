@@ -17,7 +17,8 @@ There's no Thistle Mail server, no account with us, no telemetry and no ads.
 | Senders' picture servers | Only when you press Show pictures, or allow it for a sender or in Settings |
 | WebTorrent trackers, public Nostr relays, STUN servers from Cloudflare and Google, and the people in the room | Only in Patch chat |
 | Open-Meteo | Only for a mood that asks for the weather, or the chat's weather bot |
-| `api.github.com` | When you press Look now, or once a week if you ticked that |
+| `api.github.com` | Once a day, to ask for the newest version, unless you turn off **Update by itself** in Settings. And when you press Look now |
+| `github.com` | To fetch a new version |
 | Thistle's website | When you browse the mood gallery |
 
 Feeds, unsubscribing and looking up settings can't reach your home network or your own computer.

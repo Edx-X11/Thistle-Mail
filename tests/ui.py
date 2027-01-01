@@ -172,6 +172,16 @@ with sync_playwright() as pw:
     app.stdin.close(); app.wait(20); app, url = serve(); p.goto(url); p.wait_for_selector('.row >> nth=4'); check(until(lambda: p.evaluate(fill) == '#ff7ac0') and p.evaluate('Scripts.all.length') == 3, 'accounts, scripts and moods survive a restart'); p.click('#places >> text=Patch chat'); ch.locator('#nick').wait_for(); p.wait_for_timeout(300); check(ch.locator('#nick').input_value() == 'maddie', 'so does your chat name')
     p.evaluate("(async () => { for (const s of Scripts.all) { s.on = false; await Scripts.restart(s) } await Scripts.keep(); await Mood.ops['mood-use']({ id: '' }) })()"); p.wait_for_timeout(300)
 
+    # Proton, which only works through its own program on the computer
+    q = c.new_page(); q.on('pageerror', lambda e: errors.append('proton: ' + str(e))); how = {'b': {'running': False, 'installed': False, 'imap': 0, 'smtp': 0}}
+    q.route('**/api/bridge', lambda r: r.fulfill(json=how['b'])); q.route('**/api/bridge-open', lambda r: (how.update(b={'running': True, 'installed': True, 'imap': 1144, 'smtp': 1026}), r.fulfill(json={'ok': True})))
+    q.goto(url); q.wait_for_selector('.row'); q.click('text=Add an account >> nth=0'); q.click('.kinds >> text=Proton'); q.wait_for_selector('.bridge[data-now=none] >> text=Get Bridge')
+    if len(sys.argv) > 1: q.screenshot(path=sys.argv[1] + '/proton.png')
+    how['b']['installed'] = True; q.click('.bridge >> text=Start Bridge'); q.wait_for_selector('.bridge[data-now=on]'); q.click('dialog summary')
+    check(q.get_by_label('Incoming port').input_value() == '1144' and q.get_by_label('Outgoing port').input_value() == '1026', 'Proton Mail Bridge is found, started and filled in')
+    if len(sys.argv) > 1: q.screenshot(path=sys.argv[1] + '/proton-on.png')
+    q.click("text=I'm on the free plan"); q.wait_for_selector('dialog >> text=Add a shortcut'); check(q.locator('dialog').count() == 1, 'and a free plan gets a shortcut'); q.close()
+
     # an Outlook mailbox that Microsoft lets apps read but not send from. Only its answers are made up here
     q = c.new_page(); q.on('pageerror', lambda e: errors.append('sending: ' + str(e))); how = {'send': 'off', 'asked': 0}
     def start(r):

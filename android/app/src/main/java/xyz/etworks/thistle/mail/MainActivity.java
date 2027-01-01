@@ -144,6 +144,8 @@ public final class MainActivity extends Activity {
         if (u.startsWith("mailto:")) { new Thread(() -> Core.mailto(u)).start(); return true; }
         if (u.startsWith("https:") || u.startsWith("http:") || u.startsWith("tel:")) {
             Intent i = new Intent(u.startsWith("tel:") ? Intent.ACTION_DIAL : Intent.ACTION_VIEW, Uri.parse(u)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            Intent proton = u.startsWith("https://mail.proton.me/") ? getPackageManager().getLaunchIntentForPackage("ch.protonmail.android") : null; // its own app, when that's here
+            if (proton != null) { startActivity(proton); return true; }
             try { // Thistle first, when it's installed
                 if (!u.startsWith("tel:")) startActivity(new Intent(i).setPackage("xyz.etworks.thistle")); else startActivity(i);
             } catch (ActivityNotFoundException e) { try { startActivity(i); } catch (ActivityNotFoundException x) { say("Nothing on this phone opens that link."); } }

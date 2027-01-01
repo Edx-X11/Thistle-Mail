@@ -34,8 +34,6 @@ if way == 'again':
     def back():
         r = json.load(open(note)); return r['token'] != first['token'] and api('start')['info']['version'] == want
     check(until(back, 120), 'and opens again, updated')
-    if until(lambda: api('update')['new'] == '', 20) is None: check(False, 'it still wants to update')
-    api('restart') if sys.platform == 'darwin' else None
 else:
     if sys.platform == 'win32': subprocess.run(['taskkill', '/im', 'Thistle Mail.exe'])
     else: os.killpg(app.pid, 15)

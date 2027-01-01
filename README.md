@@ -84,7 +84,7 @@ The same app for Windows 7, 8 and 8.1, macOS 10.13 to 12, 32-bit PCs and older L
 - **iCloud, Yahoo, AOL and others want an app password**, not your usual one. The app links to the page that makes it.
 - **Outlook** signs you in on Microsoft's own page.
 - Google and Microsoft need a client ID, which is free to make, if your build doesn't have one. [How](wiki/Signing-In.md)
-- **Proton Mail** works on computers through Proton Mail Bridge, which needs a paid Proton plan. **Tuta** and **HEY** only allow their own apps, so Thistle Mail keeps a shortcut to their sites.
+- **Proton Mail** works on computers through Proton Mail Bridge, which needs a paid Proton plan. Thistle Mail finds it, starts it and fills in the rest. **Tuta** and **HEY** only allow their own apps, so Thistle Mail keeps a shortcut to their sites.
 - **With no server, some things only happen while the app is open:** rules, and messages set to go later. Android checks for new mail in the background, and iPhones do when iOS allows it.
 
 ## How it's put together

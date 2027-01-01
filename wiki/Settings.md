@@ -20,7 +20,7 @@ Everything on the Settings page, and what it's set to at first.
 | **Have the newest messages ready** | 50 in each inbox, on computers | Fetches them before you ask, so they open at once and without a connection. Off on phones until you choose it |
 | **Your setup** | | Takes your settings, contacts, scripts and more to another device in one locked file. [Moving](Moving) |
 | **Clear saved messages** | | Removes the mail saved on this device. It stays with your provider |
-| **Look for a new version once a week** | Off | Asks GitHub. **Look now** asks once |
+| **Update by itself** | On | Asks GitHub once a day and puts a new version in when you close the app. **Look now** asks at once. [More](Updating) |
 
 **On this device** also says where the key to your mail is kept. [What that means](Privacy)
 

@@ -6,7 +6,7 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
-    <queries><intent><action android:name="android.intent.action.VIEW" /><data android:scheme="https" /></intent></queries>
+    <queries><package android:name="ch.protonmail.android" /><intent><action android:name="android.intent.action.VIEW" /><data android:scheme="https" /></intent></queries>
     <application android:label="Thistle Mail" android:icon="@mipmap/ic_launcher" android:theme="@style/Mail" android:allowBackup="false"
         android:dataExtractionRules="@xml/no_backup" android:networkSecurityConfig="@xml/network" android:extractNativeLibs="false">
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize"

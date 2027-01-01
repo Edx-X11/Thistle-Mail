@@ -14,6 +14,7 @@ thistle-mail archive 4 5
 thistle-mail search from:morag has:file newer:3m   # every folder but Junk and the bin
 thistle-mail export archive > archive.mbox         # a whole folder in one file
 thistle-mail import old.mbox archive               # and back in
+thistle-mail update              # get the newest version
 thistle-mail shell               # all of these at a prompt
 ```
 
