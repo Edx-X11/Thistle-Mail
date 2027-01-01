@@ -3,6 +3,7 @@ package main
 
 import (
 	"bufio"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -19,6 +20,7 @@ import (
 	"github.com/Edx-X11/Thistle-Mail/internal/engine"
 	"github.com/Edx-X11/Thistle-Mail/internal/keyring"
 	"github.com/Edx-X11/Thistle-Mail/internal/store"
+	"github.com/Edx-X11/Thistle-Mail/internal/update"
 	"github.com/Edx-X11/Thistle-Mail/internal/web"
 )
 
@@ -50,6 +52,7 @@ In a terminal:
   thistle-mail folders | unread | watch
   thistle-mail export archive > archive.mbox     a whole folder in one file
   thistle-mail import old.mbox [folder]          and back in
+  thistle-mail update                       get the newest version
   thistle-mail shell                        all of these at a prompt
 
   -A me@example.com   use that account      --json   for other programs
@@ -125,7 +128,7 @@ func run(args []string) error {
 			continue
 		}
 		switch a := args[i]; {
-		case terminal[args[i]] != nil || args[i] == "shell" || args[i] == "-A" || args[i] == "--json":
+		case terminal[args[i]] != nil || args[i] == "update" || args[i] == "shell" || args[i] == "-A" || args[i] == "--json":
 			words = append(words, a)
 		case a == "--serve":
 			serve = true
@@ -163,6 +166,9 @@ func run(args []string) error {
 			return nil
 		}
 	}
+	if len(words) == 1 && words[0] == "update" {
+		return updated(dir)
+	}
 	if words != nil {
 		return inTerminal(dir, words)
 	}
@@ -186,7 +192,13 @@ func run(args []string) error {
 	if err != nil {
 		return err
 	}
-	defer done()
+	up := s.Up
+	defer func() { // the very last thing, with nothing open any more
+		done()
+		if err := up.Finish(); err != nil {
+			fmt.Fprintln(os.Stderr, "The update didn't go in: "+err.Error())
+		}
+	}()
 	if mailto != "" {
 		s.Mailto(mailto)
 	}
@@ -197,6 +209,7 @@ func run(args []string) error {
 
 	if serve { // the window talks to us in lines: {"url":...} once, then {"show":true} when it should come forward
 		s.Show = func() { fmt.Println(`{"show":true}`) }
+		s.Quit = func() { fmt.Println(`{"quit":true}`) } // the window closes, and that ends us
 		j, _ := json.Marshal(map[string]string{"url": s.URL()})
 		fmt.Println(string(j))
 		gone := make(chan bool, 1)
@@ -209,16 +222,25 @@ func run(args []string) error {
 	}
 	if !browser && canWindow() {
 		go func() { <-stop; quit() }()
-		s.Show = show
+		s.Show, s.Quit = show, quit
 		return window(s.URL(), false)
 	}
 	if err := window(s.URL(), true); err != nil {
 		fmt.Println("Open this in your browser: " + s.URL())
 	}
 	s.Show = func() { window(s.URL(), true) }
+	leave := make(chan bool, 1)
+	s.Quit = func() {
+		select {
+		case leave <- true:
+		default:
+		}
+	}
 	for { // in a browser there's no window to close, so stop once its page has been shut for a while
 		select {
 		case <-stop:
+			return nil
+		case <-leave:
 			return nil
 		case <-time.After(5 * time.Second):
 			if s.Alone() > 90*time.Second {
@@ -243,7 +265,7 @@ func start(dir string) (s *web.Server, done func(), err error) {
 		return nil, nil, err
 	}
 	s = web.New(e, web.Info{Version: version, Key: where, Thistle: thistle() != ""})
-	s.Open = open
+	s.Open, s.Up = open, update.New(version, dir, runtime.GOOS)
 	if err := s.Start("127.0.0.1:0"); err != nil {
 		return nil, nil, err
 	}
@@ -257,4 +279,35 @@ func start(dir string) (s *web.Server, done func(), err error) {
 		os.Remove(note)
 		e.Close()
 	}, nil
+}
+
+// updated is the terminal's way to the newest version.
+func updated(dir string) error {
+	up := update.New(version, dir, runtime.GOOS)
+	s, err := up.Look(context.Background())
+	if err != nil {
+		return err
+	}
+	if s.New == "" {
+		fmt.Println("You have the newest version, " + version + ".")
+		return nil
+	}
+	if s.How == "hand" {
+		fmt.Println("Thistle Mail " + s.New + " is out. This copy can't update itself, so get it the way you got this one, or from\nhttps://github.com/Edx-X11/Thistle-Mail/releases/latest")
+		return nil
+	}
+	if runtime.GOOS == "windows" || runtime.GOOS == "darwin" {
+		if _, err := ask(dir, "pages", map[string]string{}); err == nil {
+			return errors.New("close Thistle Mail first, or update it from its Settings")
+		}
+	}
+	fmt.Println("Getting " + s.New + "...")
+	if _, err := up.Get(context.Background(), s.New); err != nil {
+		return err
+	}
+	if err := up.Finish(); err != nil {
+		return err
+	}
+	fmt.Println("Thistle Mail " + s.New + " is in.")
+	return nil
 }

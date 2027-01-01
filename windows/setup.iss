@@ -54,7 +54,14 @@ Root: HKCU; Subkey: "Environment"; ValueName: "Path"; ValueType: expandsz; Value
 [Run]
 Filename: "{app}\Thistle Mail.exe"; Description: "Open Thistle Mail"; Flags: nowait postinstall skipifsilent
 
+; after an update the app was closed for, when it should come back
+Filename: "{app}\Thistle Mail.exe"; Flags: nowait; Check: Relaunch
+
 [Code]
+function Relaunch: Boolean;
+begin
+  Result := ExpandConstant('{param:relaunch|0}') = '1';
+end;
 function NotOnPath: Boolean;
 var P: string;
 begin

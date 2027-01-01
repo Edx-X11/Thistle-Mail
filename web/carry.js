@@ -20,12 +20,26 @@ const Carry = (() => {
   async function waiting() { const l = await load('waiting', []), have = new Set(App.accounts().map(a => (a.email || '').toLowerCase())); return l.filter(a => !have.has(String(a.email).toLowerCase())); }
 
   const newer = (a, b) => { const x = a.replace(/^v/, '').split('.').map(Number), y = b.replace(/^v|-.*$/g, '').split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
-  /** Asks GitHub. Only when you press the button, or once a week if you ticked that. */
+  /** Asks GitHub once a day unless that's switched off, fetches what's new, and says when it's ready. */
+  const PAGE = 'https://github.com/Edx-X11/Thistle-Mail/releases/latest'; let loud = false, getting = false, said = '';
   async function updates(quiet) {
-    let r; try { const x = await api('fetch', { url: 'https://api.github.com/repos/Edx-X11/Thistle-Mail/releases/latest' }); r = JSON.parse(new TextDecoder().decode(unb64(x.body))); } catch { if (!quiet) toast("GitHub couldn't say. Try again later."); return; }
-    if (!/^v?\d+\.\d+\.\d+$/.test(r?.tag_name || '')) { if (!quiet) toast("GitHub couldn't say. Try again later."); return; } if (newer(r.tag_name, App.info.version)) { if (await toast(`Thistle Mail ${r.tag_name.replace(/^v/, '')} is out. You have ${App.info.version}.`, 'See it', 15000)) App.outside('https://github.com/Edx-X11/Thistle-Mail/releases/latest'); } else if (!quiet) toast('You have the newest version.');
+    loud = !quiet; let s; try { s = await api('update'); } catch (e) { if (!quiet) toast(e.message); return; }
+    if (!s.new) { if (!quiet) toast('You have the newest version.'); return; } if (s.ready) { ready(s); return; }
+    if (s.how === 'hand') { if (!quiet || said !== s.new) { said = s.new; if (await toast(`Thistle Mail ${s.new} is out. You have ${s.now}.`, 'See it', 15000)) App.outside(PAGE); } return; }
+    if (getting || quiet && navigator.connection?.type === 'cellular') return; // not out of someone's data allowance
+    getting = true; if (!quiet) toast(`Getting ${s.new}…`); await api('update-get', { text: s.new }).catch(e => { getting = false; if (!quiet) toast(e.message); });
   }
-  async function start() { if (sessionStorage.getItem('setup')) { sessionStorage.removeItem('setup'); if ((await waiting()).length) Setup.add('Your setup is here. Sign in to your accounts to finish.'); else toast('Your setup is here.'); } if (App.settings.updates) { const last = await load('updates.last', 0); if (Date.now() - last > 6048e5) { await save('updates.last', Date.now()); updates(true); } } }
-  return { out, back, waiting, updates, newer, start };
+  async function got({ state, error }) { getting = false; await save('updates.wait', state.ready); if (error) { if (loud) toast(error); } else if (state.ready) ready(state); }
+  async function ready(s) {
+    const phone = s.how === 'android'; if (!await toast(`Thistle Mail ${s.new} is ready.${phone ? '' : ' It goes in when you close the app.'}`, phone ? 'Install' : 'Restart now', 15000)) return;
+    if (phone) Shell.send('install'); else try { await api('restart'); document.body.replaceChildren(h('div', { class: 'none', style: 'padding-top:30vh' }, h('h2', {}, 'Updating…'), h('p', {}, 'Thistle Mail opens again in a moment.'))); } catch (e) { toast(e.message); }
+  }
+  async function daily() { if (!(App.settings.updates ?? true)) return; const last = await load('updates.last', 0), wait = await load('updates.wait', false); if (wait && !daily.ran || Math.abs(Date.now() - last) > 20 * 36e5) { await save('updates.last', Date.now()); await updates(true); } daily.ran = true; }
+  async function start() {
+    if (sessionStorage.getItem('setup')) { sessionStorage.removeItem('setup'); if ((await waiting()).length) Setup.add('Your setup is here. Sign in to your accounts to finish.'); else toast('Your setup is here.'); }
+    const v = App.info.version, was = await load('version', ''); if (was !== v) { await save('version', v); await save('updates.wait', false); if (was && newer(v, was)) toast(`Updated to ${v}.`, "What's new", 12000).then(y => y && App.outside(`https://github.com/Edx-X11/Thistle-Mail/releases/tag/v${v}`)); }
+    setTimeout(daily, 8000); setInterval(daily, 36e5);
+  }
+  return { out, back, waiting, updates, got, newer, start };
 })();
 globalThis.Carry = Carry;

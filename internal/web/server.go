@@ -23,6 +23,7 @@ import (
 
 	"github.com/Edx-X11/Thistle-Mail/internal/engine"
 	"github.com/Edx-X11/Thistle-Mail/internal/mime"
+	"github.com/Edx-X11/Thistle-Mail/internal/update"
 	pages "github.com/Edx-X11/Thistle-Mail/web"
 )
 
@@ -40,6 +41,8 @@ type Server struct {
 	Token string
 	Open  func(string) error // opens a link outside the app; nil where the window does that itself
 	Show  func()             // brings the window forward
+	Quit  func()             // closes the app
+	Up    *update.Updater
 
 	mu     sync.Mutex
 	l      net.Listener
@@ -407,6 +410,31 @@ func (s *Server) Do(ctx context.Context, name string, body io.Reader) (any, erro
 		}
 		a, err := e.MicrosoftFinish(q.ID, *q.New)
 		return map[string]any{"account": a}, err
+	case "update": // is there a newer one?
+		if s.Up == nil {
+			return nil, errors.New("this copy can't look for updates")
+		}
+		return s.Up.Look(context.Background())
+	case "update-get": // takes a while, so the answer comes as an event
+		if s.Up == nil {
+			return nil, errors.New("this copy can't update itself")
+		}
+		go func() {
+			st, err := s.Up.Get(context.Background(), q.Text)
+			out := map[string]any{"state": st}
+			if err != nil {
+				out["error"] = err.Error()
+			}
+			e.Tell("update", out)
+		}()
+		return ok, nil
+	case "restart":
+		if s.Up == nil || s.Quit == nil {
+			return nil, errors.New("close the app and open it again")
+		}
+		s.Up.Again()
+		time.AfterFunc(300*time.Millisecond, s.Quit) // after this answer
+		return ok, nil
 	case "sending":
 		return e.SendingStart(q.Account)
 	case "sending-finish":

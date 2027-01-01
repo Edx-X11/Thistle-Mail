@@ -65,6 +65,19 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: pictures-linux, path: shots, retention-days: 7 }
+  linux-update: # an older AppImage brings itself up to date
+    needs: linux
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: stable }
+      - uses: actions/download-artifact@v4
+        with: { name: linux-x64, path: p }
+      - run: sudo apt-get update -qq && sudo apt-get install -qqy xvfb dbus-x11 fuse3 gir1.2-webkit2-4.1 >/dev/null
+      - run: |
+          v=$(cat VERSION); (python3 tests/update.py serve p 48123 >/tmp/serve.log 2>&1 &); sleep 2; echo 0.0.1 > VERSION; UPDATE_TEST=http://127.0.0.1:48123 sh packaging/linux.sh >/dev/null
+          mkdir -p ~/Apps; for way in close again; do cp dist/*x86_64.AppImage ~/Apps/Mail.AppImage; chmod +x ~/Apps/Mail.AppImage; xvfb-run -a -s '-screen 0 1280x860x24' python3 tests/update.py go "$v" $way ~/Apps/Mail.AppImage; done
   windows:
     runs-on: windows-latest
     steps:
@@ -78,6 +91,10 @@ jobs:
           & "$d\thistle-mail.exe" --version; if ($LASTEXITCODE) { exit 1 }
           python tests/window.py shots/windows.png "$d\Thistle Mail.exe"; if ($LASTEXITCODE) { exit 1 }
           Start-Process "$d\unins000.exe" /VERYSILENT -Wait; Start-Sleep 3; if (Test-Path "$d\Thistle Mail.exe") { throw 'Still there' }
+      - name: An older one brings itself up to date
+        run: |
+          $v = (Get-Content VERSION).Trim(); Start-Process python 'tests/update.py serve dist 48123' -WindowStyle Hidden; Start-Sleep 3; Set-Content VERSION 0.0.1; $env:UPDATE_TEST = 'http://127.0.0.1:48123'; windows\build.ps1 -Arch x64 -Out old; git checkout VERSION; $d = "$env:LOCALAPPDATA\Programs\Thistle Mail"
+          foreach ($way in 'close', 'again') { Start-Process (Get-Item old\*x64-setup.exe) /VERYSILENT -Wait; python tests/update.py go $v $way "$d\Thistle Mail.exe"; if ($LASTEXITCODE) { exit 1 }; Start-Process "$d\unins000.exe" /VERYSILENT -Wait; Start-Sleep 4 }
       - { if: "always() && github.ref_name == 'build'", shell: bash, run: 'python3 -m pip install --break-system-packages pillow >/dev/null 2>&1 || python3 -m pip install pillow >/dev/null 2>&1 || true; sh tests/look.sh' }
       - if: always()
         uses: actions/upload-artifact@v4
@@ -92,6 +109,10 @@ jobs:
         with: { go-version: stable }
       - run: apple/mac/build.sh && mkdir shots
       - run: python3 tests/window.py shots/mac.png "build/mac/Thistle Mail.app/Contents/MacOS/ThistleMail"
+      - name: An older one brings itself up to date
+        run: |
+          v=$(cat VERSION); (python3 tests/update.py serve dist 48123 >/tmp/serve.log 2>&1 &); sleep 2; echo 0.0.1 > VERSION; UPDATE_TEST=http://127.0.0.1:48123 apple/mac/build.sh old; git checkout VERSION
+          for way in close again; do rm -rf "/Applications/Thistle Mail.app"; cp -R "build/mac/Thistle Mail.app" /Applications/; python3 tests/update.py go "$v" $way "/Applications/Thistle Mail.app/Contents/MacOS/ThistleMail"; codesign --verify --deep --strict "/Applications/Thistle Mail.app"; done; ls -a /Applications | grep -i thistle
       - { if: "always() && github.ref_name == 'build'", shell: bash, run: 'python3 -m pip install --break-system-packages pillow >/dev/null 2>&1 || python3 -m pip install pillow >/dev/null 2>&1 || true; sh tests/look.sh' }
       - if: always()
         uses: actions/upload-artifact@v4
@@ -139,6 +160,12 @@ jobs:
         env: { KEYSTORE: '${{ secrets.ANDROID_KEYSTORE_BASE64 }}', ANDROID_KEYSTORE_PASSWORD: '${{ secrets.ANDROID_KEYSTORE_PASSWORD }}', ANDROID_KEY_ALIAS: '${{ secrets.ANDROID_KEY_ALIAS }}' }
       - uses: actions/upload-artifact@v4
         with: { name: android, path: dist, retention-days: 14 }
+      - run: | # an older one with the same signature, to try updating
+          [ -z "$KEYSTORE" ] || export ANDROID_KEYSTORE="$RUNNER_TEMP/k.jks"; [ -n "$KEYSTORE" ] || unset ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS
+          echo 0.0.1 > VERSION; UPDATE_TEST=http://127.0.0.1:48123 sh android/core.sh; gradle -q -p android assembleRelease; mkdir old; cp android/app/build/outputs/apk/release/app-release.apk old/old.apk
+        env: { KEYSTORE: '${{ secrets.ANDROID_KEYSTORE_BASE64 }}', ANDROID_KEYSTORE_PASSWORD: '${{ secrets.ANDROID_KEYSTORE_PASSWORD }}', ANDROID_KEY_ALIAS: '${{ secrets.ANDROID_KEY_ALIAS }}' }
+      - uses: actions/upload-artifact@v4
+        with: { name: android-older, path: old, retention-days: 3 }
   android-try:
     needs: android
     runs-on: ubuntu-24.04
@@ -150,6 +177,8 @@ jobs:
         with: { go-version: stable }
       - uses: actions/download-artifact@v4
         with: { name: android, path: p }
+      - uses: actions/download-artifact@v4
+        with: { name: android-older, path: old }
       - run: |
           go build -o build/ ./tests/fakemail
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
@@ -158,6 +187,7 @@ jobs:
           emulator -avd try -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 4 >/tmp/emu.log 2>&1 &
           timeout 400 bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done' || { cat /tmp/emu.log; exit 1; }; sleep 20
           timeout 1200 python3 -u tests/android.py p/*.apk build/fakemail ${{ matrix.api == 28 && 'old' || '' }}
+          if [ ${{ matrix.api }} != 28 ]; then (python3 tests/update.py serve p 48123 >/tmp/serve.log 2>&1 &); sleep 2; timeout 600 python3 -u tests/android_update.py old/old.apk p 48123 "$(cat VERSION)"; fi
       - { if: "always() && github.ref_name == 'build'", shell: bash, run: 'pip install --break-system-packages pillow >/dev/null 2>&1; sh tests/look.sh' }
       - if: always()
         uses: actions/upload-artifact@v4

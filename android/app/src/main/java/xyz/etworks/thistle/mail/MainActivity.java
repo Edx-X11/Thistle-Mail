@@ -221,6 +221,7 @@ public final class MainActivity extends Activity {
                 switch (m.getString("op")) {
                     case "notify": Notes.show(MainActivity.this, m.optString("title"), m.optString("text")); break;
                     case "save": keep(m.optString("name", "attachment"), new ByteArrayInputStream(Base64.decode(m.getString("data"), Base64.DEFAULT))); break;
+                    case "install": new Thread(() -> { try { Fresh.install(MainActivity.this); } catch (Exception e) { say("Not updated: " + e.getMessage()); } }).start(); break;
                     case "ask-notify": if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) requestPermissions(new String[] { Manifest.permission.POST_NOTIFICATIONS }, 2); break;
                     case "theme": int c = Color.parseColor(m.getString("bg")); boolean light = !m.getBoolean("dark"); runOnUiThread(() -> {
                         box.setBackgroundColor(c);

@@ -113,7 +113,10 @@ sealed class MailWindow : Form {
     /// Hears what the engine says until it ends. The first line was read already, so this has to go on reading the same way.
     void Listen() {
         string l;
-        while ((l = engine.StandardOutput.ReadLine()) != null) if (l.Contains("\"show\"") && !leaving) BeginInvoke(new Action(Forward));
+        while ((l = engine.StandardOutput.ReadLine()) != null) {
+            if (l.Contains("\"show\"") && !leaving) BeginInvoke(new Action(Forward));
+            if (l.Contains("\"quit\"") && !leaving) BeginInvoke(new Action(Close)); // to start again, updated
+        }
         if (!leaving && IsHandleCreated) BeginInvoke(new Action(delegate { if (leaving) return; leaving = true; MessageBox.Show(this, "Its engine stopped. Your mail is safe with your provider.", "Thistle Mail couldn't go on"); Close(); }));
     }
 

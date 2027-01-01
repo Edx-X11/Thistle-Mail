@@ -29,6 +29,7 @@ public final class Watcher extends JobService {
                     Notes.show(this, who.isEmpty() ? f.optString("email") : who, what.isEmpty() ? "No subject" : what);
                 }
             } catch (Exception e) { android.util.Log.w("ThistleMail", "Background check: " + e.getMessage()); }
+            Fresh.quietly(this);
             jobFinished(p, false);
         }).start();
         return true;

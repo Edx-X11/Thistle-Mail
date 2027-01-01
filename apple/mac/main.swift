@@ -59,6 +59,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNotifi
             guard let m = try? JSONSerialization.jsonObject(with: line) as? [String: Any] else { continue }
             if let u = m["url"] as? String { page.open(u); ready = true; waiting.forEach { run([$0]) }; waiting = [] }
             if m["show"] != nil { show() }
+            if m["quit"] != nil { NSApp.terminate(nil) } // to start again, updated
             if m["already"] != nil { leaving = true; NSApp.terminate(nil) }
         }
     }

@@ -14,6 +14,7 @@ import (
 
 	"github.com/Edx-X11/Thistle-Mail/internal/engine"
 	"github.com/Edx-X11/Thistle-Mail/internal/store"
+	"github.com/Edx-X11/Thistle-Mail/internal/update"
 	"github.com/Edx-X11/Thistle-Mail/internal/web"
 )
 
@@ -47,6 +48,7 @@ func start(dir, key, platform string) string {
 	}
 	where := map[string]string{"android": "Android Keystore", "ios": "Keychain"}[platform]
 	n := web.New(e, web.Info{Version: version, Platform: platform, Key: where})
+	n.Up = update.New(version, dir, platform)
 	if err := n.Start("127.0.0.1:0"); err != nil {
 		return fail(err)
 	}
