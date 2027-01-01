@@ -10,13 +10,15 @@ func crlf(s string) []byte { return []byte(strings.ReplaceAll(s, "\n", "\r\n")) 
 
 func TestWords(t *testing.T) {
 	for in, want := range map[string]string{
-		"=?utf-8?Q?Gr=C3=BC=C3=9Fe?= aus Dresden": "Grüße aus Dresden",
-		"=?UTF-8?B?8J+M?= =?UTF-8?B?pw==?=":       "🌧", // one letter cut in half between two words
-		"=?iso-8859-1?q?Caf=E9_=80?=":             "Café €",
-		"=?koi8-r?B?8NLJ18XU?=":                   "Привет",
-		"=?gb2312?B?xOM=?=":                       "=?gb2312?B?xOM=?=", // left for the page
-		"plain \u00e9":                            "plain é",
-		"=?utf-8?Q?a=0D=0ABcc:_x@y.z?=":           "a  Bcc: x@y.z",
+		"=?utf-8?Q?Gr=C3=BC=C3=9Fe?= aus Dresden":            "Grüße aus Dresden",
+		"=?UTF-8?B?8J+M?= =?UTF-8?B?pw==?=":                  "🌧", // one letter cut in half between two words
+		"=?iso-8859-1?q?Caf=E9_=80?=":                        "Café €",
+		"=?koi8-r?B?8NLJ18XU?=":                              "Привет",
+		"=?gb2312?B?xOM=?=":                                  "=?gb2312?B?xOM=?=", // left for the page
+		"=?iso-8859-1?q?na=EFve_?= =?iso-8859-1?q?=2C_yes?=": "naïve , yes",       // the space at the end of the first belongs there
+		"=?unicode-1-1-utf-7?Q?Gr+APwA3w-e_1_+-_1?=":         "Grüße 1 + 1",
+		"plain \u00e9":                                       "plain é",
+		"=?utf-8?Q?a=0D=0ABcc:_x@y.z?=":                      "a  Bcc: x@y.z",
 	} {
 		if got := Words(in); got != want {
 			t.Errorf("%q gave %q, not %q", in, got, want)
@@ -118,4 +120,20 @@ func FuzzRead(f *testing.F) {
 	f.Add([]byte("Content-Type: multipart/mixed; boundary=a\r\n\r\n--a\r\n\r\nx\r\n--a--"))
 	f.Add([]byte("Subject: =?utf-8?B?/w==?=\n\n=ZZ"))
 	f.Fuzz(func(t *testing.T, b []byte) { Read(b) })
+}
+
+func TestHTMLSaysItsOwnLetters(t *testing.T) {
+	page := "<html><head><meta http-equiv=\"Content-Type\" content=\"text/html; charset=windows-1251\"></head><body>\xcf\xf0\xe8\xe2\xe5\xf2"
+	for head, want := range map[string]string{"text/html": "Привет", "text/html; charset=us-ascii": "Привет", "text/html; charset=koi8-r": "оПХБЕР"} {
+		if m := Read([]byte("Content-Type: " + head + "\n\n" + page)); !strings.Contains(m.HTML, want) {
+			t.Errorf("%s gave %q", head, m.HTML)
+		}
+	}
+	if m := Read([]byte("Content-Type: text/html\n\n<meta charset=windows-1251>Привет")); !strings.Contains(m.HTML, "Привет") {
+		t.Errorf("good UTF-8 was spoilt: %q", m.HTML)
+	}
+	m := Read([]byte("Content-Disposition: attachment; filename*=UTF-8''f%2520g.bin\n\nx"))
+	if n := Read([]byte("Content-Disposition: attachment; filename=\"f%20g.bin\"\n\nx")); m.Parts[0].Name != "f%20g.bin" || n.Parts[0].Name != "f g.bin" {
+		t.Errorf("names: %q %q", m.Parts[0].Name, n.Parts[0].Name)
+	}
 }

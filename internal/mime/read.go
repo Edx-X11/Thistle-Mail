@@ -102,7 +102,7 @@ func Words(s string) string {
 		if strings.EqualFold(s[m[4]:m[5]], "b") {
 			raw = append(raw, unbase64([]byte(body))...)
 		} else {
-			q, _ := io.ReadAll(quotedprintable.NewReader(strings.NewReader(strings.ReplaceAll(body, "_", " "))))
+			q, _ := io.ReadAll(quotedprintable.NewReader(strings.NewReader(strings.ReplaceAll(body, "_", "=20"))))
 			raw = append(raw, q...)
 		}
 		at = m[1]
@@ -357,11 +357,14 @@ func (m *Message) walk(h Header, body []byte, depth int, digest bool) {
 	if name == "" {
 		name = ps["name"]
 	}
-	if u, err := url.PathUnescape(name); err == nil && strings.Contains(name, "%20") {
+	if u, err := url.PathUnescape(name); err == nil && strings.Contains(name, "%20") && !strings.Contains(strings.ToLower(h.Get("Content-Disposition")+h.Get("Content-Type")), "name*") { // those written name*= are decoded already
 		name = u
 	}
 	data := Transfer(h.Get("Content-Transfer-Encoding"), body)
 	if disp != "attachment" && name == "" && (kind == "text/plain" || kind == "text/html") {
+		if kind == "text/html" {
+			ps["charset"] = htmlSet(ps["charset"], data)
+		}
 		t, ok := Decode(ps["charset"], data)
 		if kind == "text/html" {
 			if !ok {

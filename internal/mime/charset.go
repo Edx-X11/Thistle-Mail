@@ -2,6 +2,8 @@
 package mime
 
 import (
+	"encoding/base64"
+	"regexp"
 	"strings"
 	"unicode/utf16"
 	"unicode/utf8"
@@ -57,6 +59,9 @@ func Decode(charset string, b []byte) (text string, ok bool) {
 		return string(utf16.Decode(u)), true
 	}
 	name := strings.ToLower(strings.Trim(charset, `"' `))
+	if name == "utf-7" || name == "unicode-1-1-utf-7" {
+		return utf7(string(b)), true
+	}
 	if a := alias[name]; a != "" {
 		name = a
 	}
@@ -73,4 +78,44 @@ func Decode(charset string, b []byte) (text string, ok bool) {
 		return o.String(), true
 	}
 	return "", false
+}
+
+var shifted = regexp.MustCompile(`\+[A-Za-z0-9+/]*-?`)
+
+// utf7 is what some old Exchange servers write: letters as base64 between a plus and a minus.
+func utf7(s string) string {
+	return shifted.ReplaceAllStringFunc(s, func(w string) string {
+		in := strings.TrimSuffix(w[1:], "-")
+		if in == "" {
+			if w == "+-" {
+				return "+"
+			}
+			return w
+		}
+		b, _ := base64.RawStdEncoding.DecodeString(in)
+		t, _ := Decode("utf-16be", b[:len(b)&^1])
+		return t
+	})
+}
+
+var inside = regexp.MustCompile(`(?i)<meta[^>]{0,200}charset\s*=\s*["']?\s*([A-Za-z0-9_:.-]+)`)
+
+// htmlSet is the character set of an HTML part. When the message doesn't say, the page inside often does.
+func htmlSet(said string, b []byte) string {
+	switch strings.ToLower(strings.Trim(said, `"' `)) {
+	case "", "us-ascii", "ascii", "unknown-8bit", "x-unknown", "default":
+	default:
+		return said
+	}
+	if utf8.Valid(b) {
+		return said
+	}
+	top := b
+	if len(top) > 4096 {
+		top = top[:4096]
+	}
+	if m := inside.FindSubmatch(top); m != nil && !strings.HasPrefix(strings.ToLower(string(m[1])), "utf-") {
+		return string(m[1])
+	}
+	return said
 }
