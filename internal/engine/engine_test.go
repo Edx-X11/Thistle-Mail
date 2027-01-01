@@ -531,3 +531,22 @@ func TestPrivateAddressesStayShut(t *testing.T) {
 		}
 	}
 }
+
+// A server that marks none of its folders, used in another language.
+func TestFoldersInOtherLanguages(t *testing.T) {
+	r := setup(t, true)
+	r.s.Relabel(map[string]string{"Sent": "Gesendete Objekte", "Drafts": "Entw&APw-rfe", "Trash": "Papierkorb", "Junk": "Spamverdacht", "Archive": "Kunden/Archiv", "F&APY-hr": "Kunden/Gesendet"})
+	fs, err := r.e.Folders(r.id, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]string{}
+	for _, f := range fs {
+		got[f.Role] += f.Title
+	}
+	for role, want := range map[string]string{"sent": "Gesendete Objekte", "drafts": "Entwürfe", "trash": "Papierkorb", "junk": "Spamverdacht", "archive": "Kunden/Archiv", "inbox": "Inbox", "": "Kunden/Gesendet"} {
+		if got[role] != want {
+			t.Errorf("%s is %q, not %q", role, got[role], want)
+		}
+	}
+}

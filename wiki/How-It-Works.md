@@ -43,6 +43,8 @@ You type an address. Thistle Mail looks in its own list first, then at who handl
 
 For Google, the engine opens their page in your browser with a random question attached (OAuth 2 with PKCE). Google sends your browser back to `127.0.0.1` with an answer that only fits that question, once, within 15 minutes. For Microsoft you type a short code instead. Either way the engine ends up with a token, which it keeps encrypted and renews by itself.
 
+A Microsoft token only fits one of its services. So when a mailbox can't send through the outgoing server, sending through Graph has a code and a token of its own, and that one can only send.
+
 ## Keeping strangers out of the local page
 
 - It only listens on `127.0.0.1`, so nothing else on your network can reach it.

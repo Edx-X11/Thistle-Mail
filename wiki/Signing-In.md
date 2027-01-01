@@ -13,6 +13,8 @@ An **app password** is a password made for one app. It leaves your real one alon
 
 When you sign in on your provider's own page, Thistle Mail never sees your password. It gets a token, which you can take back in your account's settings with that provider.
 
+**Why does Outlook sometimes ask twice?** On many new Outlook.com mailboxes, Microsoft lets other apps read mail but has switched off sending. There's no setting to change that. Thistle Mail adds the account anyway and offers **Turn on sending**. That's a second code on Microsoft's page, which lets it send through Microsoft Graph instead. Messages can then be about 3 MB at most, attachments included. At work or school, an administrator may have to agree.
+
 **Why no Zoho button?** Zoho's incoming server takes that kind of sign-in, but its outgoing server doesn't, so you could read mail and never send any.
 
 **Why no Google button on an iPhone?** iOS puts Thistle Mail to sleep while Safari is open, so Google's answer can't get back to it. An app password works.

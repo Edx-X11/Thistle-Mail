@@ -407,6 +407,11 @@ func (s *Server) Do(ctx context.Context, name string, body io.Reader) (any, erro
 		}
 		a, err := e.MicrosoftFinish(q.ID, *q.New)
 		return map[string]any{"account": a}, err
+	case "sending":
+		return e.SendingStart(q.Account)
+	case "sending-finish":
+		done, err := e.SendingFinish(q.ID)
+		return map[string]bool{"done": done}, err
 	case "browser":
 		at := s.Address()
 		if at == "" { // from a terminal: nobody is listening, so the address gets pasted in

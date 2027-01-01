@@ -2,6 +2,7 @@ package engine
 
 import (
 	"context"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"io"
@@ -63,8 +64,12 @@ func (e *Engine) Send(o Outgoing) (*Outgoing, error) {
 	if size > biggest {
 		return nil, fmt.Errorf("the attachments come to %d MB. Most mail servers stop at 25", size>>20)
 	}
-	if _, err := o.Draft.Write(false); err != nil { // finds mistakes now, and settles its ID so a retry is the same message
+	b, err := o.Draft.Write(a.Send == "graph") // finds mistakes now, and settles its ID so a retry is the same message
+	if err != nil {
 		return nil, err
+	}
+	if a.Send == "graph" && base64.StdEncoding.EncodedLen(len(b)) > graphMost {
+		return nil, errTooBig
 	}
 	o.ID, o.State, o.Error, o.Tries = newID(), "waiting", "", 0
 	if o.At.IsZero() {
@@ -158,25 +163,35 @@ func (e *Engine) deliver(o *Outgoing) {
 	a, err := e.account(o.Account)
 	var msg []byte
 	if err == nil {
-		msg, err = o.Draft.Write(false)
+		msg, err = o.Draft.Write(a.Send == "graph")
 	}
-	if err == nil {
+	switch {
+	case err != nil:
+	case a.Send == "graph":
+		err = e.graph(a, msg)
+	case a.Send == "off":
+		err = errSendOff
+	default:
 		var w smtp.Who
 		if w, err = e.who(a); err == nil {
 			err = smtp.Send(a.SMTP, w, o.Draft.From.Email, o.Draft.Everyone(), msg)
+		}
+		if switchedOff(a, err) {
+			e.setSend(a.ID, "off", "")
+			err = errSendOff
 		}
 	}
 	e.mu.Lock()
 	if err != nil {
 		o.Tries++
 		o.Error = err.Error()
-		if a != nil {
+		if a != nil && a.Send == "" && !errors.Is(err, errSendOff) {
 			o.Error = friendly(err, a.SMTP.Host, "outgoing").Error()
 		}
 		if errors.Is(err, smtp.ErrMaybe) {
 			o.Error = err.Error()
 		}
-		if smtp.Permanent(err) || o.Tries >= 8 {
+		if hopeless(err) || o.Tries >= 8 {
 			o.State = "failed"
 		} else {
 			o.State, o.At = "waiting", time.Now().Add(old.Min(time.Hour, 20*time.Second<<o.Tries))

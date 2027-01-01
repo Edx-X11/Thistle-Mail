@@ -5,6 +5,7 @@ The same program works in a terminal, on every system it runs on. It shares its 
 ```sh
 thistle-mail add                 # add an account; it asks for what it needs
 thistle-mail list                # newest messages, numbered
+thistle-mail sending             # turn on sending, if Microsoft keeps it off
 thistle-mail read 3              # read number 3 from that list
 thistle-mail save 3 ~/Downloads  # save its attachments
 echo "See you at eight" | thistle-mail send -s Tonight -a map.pdf euan@example.net

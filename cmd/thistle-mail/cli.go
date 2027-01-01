@@ -54,7 +54,7 @@ func init() {
 	}
 	terminal = map[string]func(*term, []string) error{
 		"accounts": (*term).accounts, "add": (*term).add, "folders": (*term).folders, "list": (*term).list, "read": (*term).read, "save": (*term).save,
-		"export": (*term).export, "import": (*term).bring, "search": (*term).search, "send": (*term).send, "reply": (*term).reply, "unread": (*term).unread, "watch": (*term).watch,
+		"export": (*term).export, "import": (*term).bring, "search": (*term).search, "send": (*term).send, "sending": (*term).sending, "reply": (*term).reply, "unread": (*term).unread, "watch": (*term).watch,
 		"delete": func(t *term, a []string) error { return t.each(a, "delete", req{}) }, "archive": move("archive"), "junk": move("junk"),
 		"star": flag("starred", true), "unstar": flag("starred", false), "seen": flag("seen", true), "unseen": flag("seen", false),
 	}
@@ -360,18 +360,65 @@ func (t *term) microsoft(a engine.Account) error {
 	if err := t.call("microsoft", req{"client": client}, &s); err != nil {
 		return err
 	}
+	var got *engine.Account
+	if err := t.code(s, func() (bool, error) {
+		var r struct{ Account *engine.Account }
+		err := t.call("microsoft-finish", req{"id": s.ID, "new": a}, &r)
+		got = r.Account
+		return got != nil, err
+	}); err != nil {
+		return err
+	}
+	fmt.Println(got.Email + " is ready.")
+	if got.Send == "off" {
+		fmt.Fprintln(os.Stderr, "You can read mail now. To send, Microsoft wants one more yes for this mailbox.")
+		return t.allow(*got)
+	}
+	return nil
+}
+
+func (t *term) code(s engine.SignIn, done func() (bool, error)) error {
 	fmt.Fprintf(os.Stderr, "Open %s and type this code: %s\n", tame(s.Page), tame(s.Code))
 	for {
 		time.Sleep(time.Duration(s.Every) * time.Second)
-		var r struct{ Account *engine.Account }
-		if err := t.call("microsoft-finish", req{"id": s.ID, "new": a}, &r); err != nil {
+		if ok, err := done(); ok || err != nil {
 			return err
 		}
-		if r.Account != nil {
-			fmt.Println(r.Account.Email + " is ready.")
-			return nil
-		}
 	}
+}
+
+func (t *term) allow(a engine.Account) error {
+	var s engine.SignIn
+	if err := t.call("sending", req{"account": a.ID}, &s); err != nil {
+		return err
+	}
+	if err := t.code(s, func() (bool, error) {
+		var r struct{ Done bool }
+		err := t.call("sending-finish", req{"id": s.ID}, &r)
+		return r.Done, err
+	}); err != nil {
+		return err
+	}
+	fmt.Println(a.Email + " can send now.")
+	return nil
+}
+
+// sending turns on sending for the Microsoft accounts that can't yet.
+func (t *term) sending([]string) error {
+	l, err := t.mine()
+	if err != nil {
+		return err
+	}
+	for _, a := range l {
+		if a.Send == "off" {
+			if err := t.allow(a); err != nil {
+				return err
+			}
+			continue
+		}
+		fmt.Println(a.Email + " can send.")
+	}
+	return nil
 }
 
 func (t *term) folders([]string) error {

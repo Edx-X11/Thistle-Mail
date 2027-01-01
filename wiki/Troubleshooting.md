@@ -7,6 +7,7 @@
 | **Sign-in refused** | Most providers want an app password here, and not your usual one. Copy it again without the spaces at the ends. [Which provider wants what](Signing-In) |
 | **This server doesn't let mail apps sign in with a password** | Your provider only takes sign-ins on its own page. Pick it by name instead of "Your own server" |
 | **... wants you to sign in again** | The provider ended the sign-in, perhaps because you changed your password. Press **Settings, Change, Sign in again** |
+| **This account can't send yet** | Microsoft has switched off outgoing mail for apps on that mailbox. Press **Turn on sending** beside it. Anything waiting in the Outbox then goes by itself. [Why](Signing-In) |
 | Google signs you out every 7 days | The client ID is still in testing. Press **Publish app** in Google's console, under Audience |
 | **This build has no ... client ID** | Make one, free, or use an app password where there is one. [How](Signing-In#client-ids) |
 | **Check the server's name, port and security** | Copy these from your provider's help pages. 993 and 465 go with TLS, 587 and 143 with STARTTLS |

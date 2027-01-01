@@ -8,6 +8,7 @@ There's no Thistle Mail server, no account with us, no telemetry and no ads.
 |---|---|
 | Your providers' mail servers | Always, over TLS. There's no option to go without |
 | `login.microsoftonline.com` | For Outlook accounts, to sign in |
+| `graph.microsoft.com` | For Outlook accounts where you pressed Turn on sending, to send |
 | `oauth2.googleapis.com` | For Gmail accounts signed in on Google's page |
 | `api.login.yahoo.com` | For Yahoo accounts signed in on Yahoo's page |
 | DNS, and `autoconfig.` pages on your own domain | Once, when you add an address it doesn't know, to find its servers |

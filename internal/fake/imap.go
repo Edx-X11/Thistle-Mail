@@ -50,6 +50,7 @@ type Server struct {
 	Boxes      []*Box
 	Sent       []Mail // what came in over SMTP
 	Busy       string // when set, the answer to signing in and searching
+	NoSMTP     bool   // like Microsoft, turns away everyone who wants to send
 	FailSMTP   string // when set, the answer to DATA
 	watch      map[chan bool]bool
 	conf       *tls.Config
@@ -626,6 +627,23 @@ func (s *Server) token(b []byte) bool {
 // Renew changes the token that's taken.
 func (s *Server) Renew(t string) { s.mu.Lock(); s.Token = t; s.mu.Unlock() }
 
+func (s *Server) off() bool { s.mu.Lock(); defer s.mu.Unlock(); return s.NoSMTP }
+
+// Relabel gives folders other names, and stops marking what they're for.
+func (s *Server) Relabel(names map[string]string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, b := range s.Boxes {
+		b.Role = ""
+		if n := names[b.Name]; n != "" {
+			b.Name = n
+		}
+	}
+}
+
+// Mute switches sending off and on.
+func (s *Server) Mute(off bool) { s.mu.Lock(); s.NoSMTP = off; s.mu.Unlock() }
+
 func (s *Server) smtp(c net.Conn) {
 	t := textproto.NewConn(c)
 	say := func(f string, a ...any) { t.PrintfLine(f, a...) }
@@ -640,6 +658,8 @@ func (s *Server) smtp(c net.Conn) {
 		switch {
 		case strings.HasPrefix(cmd, "EHLO"):
 			say("250-fake\r\n250-8BITMIME\r\n250 AUTH PLAIN LOGIN XOAUTH2")
+		case strings.HasPrefix(cmd, "AUTH ") && s.off():
+			say("535 5.7.139 Authentication unsuccessful, SmtpClientAuthentication is disabled for the Mailbox. Visit https://aka.ms/smtp_auth_disabled for more information.")
 		case strings.HasPrefix(cmd, "AUTH PLAIN "):
 			b, _ := base64.StdEncoding.DecodeString(l[11:])
 			if in = string(b) == "\x00"+s.User+"\x00"+s.Pass; in {

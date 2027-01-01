@@ -309,8 +309,24 @@ type Folder struct {
 
 var roles = map[string]string{`\sent`: "sent", `\drafts`: "drafts", `\trash`: "trash", `\junk`: "junk", `\archive`: "archive", `\all`: "all", `\flagged`: "starred", `\important`: "important"}
 
-// Names used when a server doesn't mark its special folders.
-var guesses = map[string]string{"sent": "sent", "sent items": "sent", "sent messages": "sent", "sent mail": "sent", "drafts": "drafts", "draft": "drafts", "trash": "trash", "bin": "trash", "deleted items": "trash", "deleted messages": "trash", "deleted": "trash", "junk": "junk", "spam": "junk", "junk email": "junk", "junk e-mail": "junk", "bulk mail": "junk", "bulk": "junk", "archive": "archive", "archives": "archive"}
+// Names used when a server doesn't mark its special folders, as mail programs and providers write them in other languages.
+var guesses = func() map[string]string {
+	out := map[string]string{}
+	for role, names := range map[string]string{
+		"sent": "sent, sent items, sent messages, sent mail, gesendet, gesendete elemente, gesendete objekte, gesendete nachrichten, envoyés, éléments envoyés, messages envoyés, enviados, elementos enviados, mensajes enviados, correo enviado, itens enviados, mensagens enviadas, inviati, inviata, posta inviata, messaggi inviati, elementi inviati, verzonden, verzonden items, verzonden berichten, " +
+			"wysłane, elementy wysłane, skickat, skickade, skickade objekt, sendt, sendte elementer, sendt post, sendt mail, lähetetyt, lähetetyt kohteet, odeslané, odeslaná pošta, odoslané, elküldött, elküldött elemek, trimise, gönderilmiş öğeler, gönderilenler, отправленные, надіслані, απεσταλμένα, 送信済み, 送信済みアイテム, 已发送, 已发送邮件, 寄件備份, 보낸편지함, 보낸 편지함",
+		"drafts": "drafts, draft, entwürfe, entwurf, brouillons, brouillon, borradores, borrador, rascunhos, bozze, concepten, robocze, wersje robocze, kopie robocze, szkice, utkast, kladder, luonnokset, koncepty, rozepsané, piszkozatok, ciorne, taslaklar, черновики, чернетки, πρόχειρα, 下書き, 草稿, 草稿箱, 임시보관함, 임시 보관함",
+		"trash": "trash, bin, deleted items, deleted messages, deleted, papierkorb, gelöscht, gelöschte elemente, gelöschte objekte, gelöschte nachrichten, corbeille, éléments supprimés, messages supprimés, papelera, papelera de reciclaje, elementos eliminados, mensajes eliminados, lixo, lixeira, reciclagem, itens excluídos, cestino, posta eliminata, elementi eliminati, prullenbak, prullenmand, verwijderde items, " +
+			"kosz, elementy usunięte, papperskorgen, borttaget, borttagna objekt, papirkurv, slettede elementer, slettet post, roskakori, poistetut, koš, odstraněná pošta, kôš, kuka, törölt elemek, coș de gunoi, çöp kutusu, çöp, silinmiş öğeler, корзина, удаленные, удалённые, кошик, κάδος, ごみ箱, 削除済みアイテム, 已删除, 已删除邮件, 垃圾桶, 휴지통",
+		"junk":    "junk, spam, junk email, junk e-mail, bulk mail, bulk, junk-e-mail, junk-email, spamverdacht, unerwünscht, courrier indésirable, indésirables, pourriel, correo no deseado, no deseado, lixo eletrónico, lixo eletrônico, lixo electrónico, posta indesiderata, indesiderata, ongewenste e-mail, ongewenst, wiadomości-śmieci, skräppost, uønsket e-post, uønsket mail, søppelpost, roskaposti, nevyžádaná pošta, nevyžiadaná pošta, levélszemét, gereksiz, istenmeyen, спам, нежелательная почта, ανεπιθύμητα, 迷惑メール, 垃圾邮件, 垃圾郵件, 스팸메일함, 스팸함",
+		"archive": "archive, archives, archiv, archivieren, archivo, archivio, arquivo, archief, archiwum, arkiv, arkisto, archív, arhivă, arşiv, архив, архів, αρχείο, アーカイブ, 归档, 存档, 封存, 보관함",
+	} {
+		for _, n := range strings.Split(names, ", ") {
+			out[n] = role
+		}
+	}
+	return out
+}()
 
 func (c *Client) Folders() ([]Folder, error) {
 	cmd := `LIST "" "*"`
@@ -345,14 +361,17 @@ func (c *Client) Folders() ([]Folder, error) {
 		}
 		out = append(out, f)
 	}
-	for i := range out {
-		f := &out[i]
-		last := f.Title
-		if f.Sep != "" {
-			last = last[strings.LastIndex(last, f.Sep)+1:]
-		}
-		if v := guesses[strings.ToLower(last)]; f.Role == "" && f.Open && v != "" && !taken[v] {
-			f.Role, taken[v] = v, true
+	for deep := 0; deep < 3; deep++ { // one at the top wins over one inside another folder
+		for i := range out {
+			f := &out[i]
+			last, at := f.Title, 0
+			if f.Sep != "" {
+				at = strings.Count(last, f.Sep)
+				last = last[strings.LastIndex(last, f.Sep)+1:]
+			}
+			if v := guesses[strings.ToLower(last)]; at == deep && f.Role == "" && f.Open && v != "" && !taken[v] {
+				f.Role, taken[v] = v, true
+			}
 		}
 	}
 	return out, nil

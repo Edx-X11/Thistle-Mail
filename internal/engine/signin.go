@@ -13,7 +13,6 @@ import (
 	"time"
 
 	"github.com/Edx-X11/Thistle-Mail/internal/imap"
-	"github.com/Edx-X11/Thistle-Mail/internal/old"
 )
 
 // ---- signing in with Microsoft (OAuth 2 device code: a short code typed on their page, on any device)
@@ -21,10 +20,9 @@ import (
 // MicrosoftClient is Thistle Mail's ID with Microsoft. It's public, not a secret; builds set it with -ldflags.
 var MicrosoftClient = ""
 
-const (
-	msBase  = "https://login.microsoftonline.com/common/oauth2/v2.0/"
-	msScope = "https://outlook.office.com/IMAP.AccessAsUser.All https://outlook.office.com/SMTP.Send offline_access"
-)
+var msBase = "https://login.microsoftonline.com/common/oauth2/v2.0/"
+
+const msScope = "https://outlook.office.com/IMAP.AccessAsUser.All https://outlook.office.com/SMTP.Send offline_access"
 
 type token struct {
 	value string
@@ -33,6 +31,7 @@ type token struct {
 
 type signin struct {
 	client, code string
+	send         string // the account it lets send, when that is all it's for
 	until        time.Time
 	// for signing in through a browser
 	kind, secret, state, verifier, back, no string
@@ -82,43 +81,14 @@ func (e *Engine) MicrosoftStart(client string) (*SignIn, error) {
 	if client == "" {
 		return nil, errors.New("this build has no Microsoft client ID, so paste one in first")
 	}
-	m, err := e.microsoft("devicecode", url.Values{"client_id": {client}, "scope": {msScope}})
-	if err != nil {
-		return nil, err
-	}
-	if m.Error != "" {
-		return nil, errors.New("Microsoft said: " + strings.SplitN(m.About, "\n", 2)[0])
-	}
-	if !strings.HasPrefix(m.Page, "https://") {
-		return nil, errors.New("Microsoft's sign-in page sent something unexpected")
-	}
-	s := &SignIn{ID: newID(), Code: m.User, Page: m.Page, Every: old.Max(m.Every, 5)}
-	e.mu.Lock()
-	e.signins[s.ID] = &signin{client: client, code: m.Code, until: time.Now().Add(time.Duration(m.Expires) * time.Second)}
-	e.mu.Unlock()
-	return s, nil
+	return e.device(client, msScope, "")
 }
 
 // MicrosoftFinish asks whether the code has been typed in. Until then it gives nil and no error.
 func (e *Engine) MicrosoftFinish(id string, a Account) (*Account, error) {
-	e.mu.Lock()
-	s := e.signins[id]
-	e.mu.Unlock()
-	if s == nil || s.state != "" || time.Now().After(s.until) {
-		return nil, errors.New("that code ran out. Start again for a new one")
-	}
-	m, err := e.microsoft("token", url.Values{"client_id": {s.client}, "grant_type": {"urn:ietf:params:oauth:grant-type:device_code"}, "device_code": {s.code}})
-	if err != nil {
+	s, m, err := e.poll(id, false)
+	if m == nil || err != nil {
 		return nil, err
-	}
-	switch m.Error {
-	case "":
-	case "authorization_pending", "slow_down":
-		return nil, nil
-	case "authorization_declined":
-		return nil, errors.New("the sign-in was turned down on Microsoft's page")
-	default:
-		return nil, errors.New("Microsoft said: " + strings.SplitN(m.About, "\n", 2)[0])
 	}
 	a.Sign, a.Client = "microsoft", s.client
 	return e.signed(id, a, m)

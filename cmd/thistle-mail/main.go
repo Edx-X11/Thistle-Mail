@@ -39,6 +39,7 @@ const help = `Thistle Mail %s
 In a terminal:
   thistle-mail add                          add an account
   thistle-mail accounts                     what's set up
+  thistle-mail sending                      turn on sending, if Microsoft keeps it off
   thistle-mail list [folder]                newest messages, numbered
   thistle-mail read 3                       read number 3 from that list
   thistle-mail save 3 [where]               save its attachments

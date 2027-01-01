@@ -43,10 +43,16 @@ type Account struct {
 	Web       string      `json:"web,omitempty"`
 	// Others are more addresses that belong to the account, to send from
 	Others []mime.Address `json:"others,omitempty"`
+	// Send is how mail leaves: empty is the outgoing server, "graph" is Microsoft Graph, "off" is not at all yet
+	Send        string `json:"send,omitempty"`
+	SendRefresh string `json:"sendRefresh,omitempty"`
 }
 
 // Public is the account without its secrets, for the page.
-func (a Account) Public() Account { a.Pass, a.Refresh, a.Secret = "", "", ""; return a }
+func (a Account) Public() Account {
+	a.Pass, a.Refresh, a.Secret, a.SendRefresh = "", "", "", ""
+	return a
+}
 
 type Event struct {
 	Type string `json:"type"`
@@ -230,7 +236,7 @@ func valid(s imap.Server) error {
 
 // Add tries the sign-in, both ways, and only then keeps the account. An account with a known ID is changed instead.
 func (e *Engine) Add(a Account) (*Account, error) {
-	a.Email = strings.TrimSpace(a.Email)
+	a.Email, a.Send, a.SendRefresh = strings.TrimSpace(a.Email), "", ""
 	if a.ID != "" {
 		old, err := e.account(a.ID)
 		if err != nil {
@@ -242,6 +248,9 @@ func (e *Engine) Add(a Account) (*Account, error) {
 		}
 		if a.Refresh == "" && same {
 			a.Refresh, a.Client, a.Secret = old.Refresh, old.Client, old.Secret
+		}
+		if a.Sign == "microsoft" && old.Send == "graph" && a.Client == old.Client && strings.EqualFold(a.Email, old.Email) {
+			a.Send, a.SendRefresh = old.Send, old.SendRefresh
 		}
 		if a.Others == nil {
 			a.Others = old.Others
@@ -340,11 +349,19 @@ func (e *Engine) try(a *Account) error {
 		return friendly(err, a.IMAP.Host, "incoming")
 	}
 	c.Close()
+	if a.Send == "graph" {
+		return nil
+	}
 	w, err := e.who(a)
 	if err != nil {
 		return err
 	}
-	return friendly(smtp.Test(a.SMTP, w, func(pin string) { a.SMTP.Pin = pin }), a.SMTP.Host, "outgoing")
+	err = smtp.Test(a.SMTP, w, func(pin string) { a.SMTP.Pin = pin })
+	if switchedOff(a, err) { // reading works, and the page then offers the other way to send
+		a.Send = "off"
+		return nil
+	}
+	return friendly(err, a.SMTP.Host, "outgoing")
 }
 
 func busy(host string, wait time.Duration) error {
@@ -394,6 +411,7 @@ func (e *Engine) Remove(id string) error {
 	}
 	delete(e.state, id)
 	delete(e.tokens, id)
+	delete(e.tokens, "send:"+id)
 	keep := []*Account{}
 	for _, a := range e.accounts {
 		if a.ID != id {

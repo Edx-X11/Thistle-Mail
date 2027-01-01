@@ -172,6 +172,17 @@ with sync_playwright() as pw:
     app.stdin.close(); app.wait(20); app, url = serve(); p.goto(url); p.wait_for_selector('.row >> nth=4'); check(until(lambda: p.evaluate(fill) == '#ff7ac0') and p.evaluate('Scripts.all.length') == 3, 'accounts, scripts and moods survive a restart'); p.click('#places >> text=Patch chat'); ch.locator('#nick').wait_for(); p.wait_for_timeout(300); check(ch.locator('#nick').input_value() == 'maddie', 'so does your chat name')
     p.evaluate("(async () => { for (const s of Scripts.all) { s.on = false; await Scripts.restart(s) } await Scripts.keep(); await Mood.ops['mood-use']({ id: '' }) })()"); p.wait_for_timeout(300)
 
+    # an Outlook mailbox that Microsoft lets apps read but not send from. Only its answers are made up here
+    q = c.new_page(); q.on('pageerror', lambda e: errors.append('sending: ' + str(e))); how = {'send': 'off', 'asked': 0}
+    def start(r):
+        a = r.fetch(); j = a.json(); j['accounts'][0]['send'] = how['send']; r.fulfill(response=a, json=j)
+    def finish(r):
+        how['asked'] += 1; how['send'] = 'graph' if how['asked'] > 1 else 'off'; r.fulfill(json={'done': how['asked'] > 1})
+    q.route('**/api/start', start); q.route('**/api/sending', lambda r: r.fulfill(json={'id': 'x', 'code': 'KELP-42', 'page': 'https://example.com/', 'every': .2})); q.route('**/api/sending-finish', finish)
+    q.goto(url); q.wait_for_selector("text=This account can't send yet"); q.click('text=Turn on sending'); q.wait_for_selector('dialog h2:has-text("One more step to send")')
+    if len(sys.argv) > 1: q.screenshot(path=sys.argv[1] + '/sending.png')
+    q.click('dialog >> text=Turn on sending'); q.wait_for_selector('.bigcode:has-text("KELP-42")'); q.wait_for_selector('text=can send now'); check(q.locator("text=This account can't send yet").count() == 0 and q.locator('dialog').count() == 0, 'a mailbox that can only be read gets its own way to send'); q.close()
+
     # the setup, taken to another device
     p.click('#places >> text=Settings'); p.click('text=Take it with you'); p.fill('dialog input', 'three random words')
     with p.expect_download() as dl: p.click('text=Save the file')
