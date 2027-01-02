@@ -1,6 +1,6 @@
 # Builds Thistle Mail from source on Arch:  makepkg -si
 pkgname=thistle-mail
-pkgver=0.1.0
+pkgver=0.1.1
 pkgrel=1
 pkgdesc='All your mail in one place, with no server in between'
 arch=(x86_64 aarch64)
