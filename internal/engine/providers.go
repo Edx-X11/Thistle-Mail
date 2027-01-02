@@ -27,12 +27,20 @@ type Provider struct {
 	// Browser is the sign-in on the provider's own page, where there is one: "google" or "yahoo"
 	Browser string `json:"browser,omitempty"`
 	Help    string `json:"help"`
-	Link    string `json:"link,omitempty"` // where that password is made
+	Link    string `json:"link,omitempty"`  // where that password is made
+	Steps   []Step `json:"steps,omitempty"` // what to do first, in place of Help
 	Web     string `json:"web"`
 	// Files says the server puts sent mail in Sent by itself
 	Files bool `json:"files"`
 	Desk  bool `json:"desk"` // only on a computer
 	Top   bool `json:"top"`  // shown before the rest
+}
+
+// Step is one thing to do on the provider's own pages before signing in here.
+type Step struct {
+	Text string `json:"text"`
+	Link string `json:"link"`
+	Do   string `json:"do"` // what the button says
 }
 
 func tlsAt(h string) *imap.Server { return &imap.Server{Host: h, Port: 993, Security: "tls"} }
@@ -46,15 +54,19 @@ func out(h string, port int) *imap.Server {
 
 var Providers = []Provider{
 	{ID: "gmail", Top: true, Name: "Gmail", Domains: []string{"gmail.com", "googlemail.com"}, MX: []string{"google.com", "googlemail.com"}, IMAP: tlsAt("imap.gmail.com"), SMTP: out("smtp.gmail.com", 465), Sign: "app", Browser: "google", Files: true, Web: "https://mail.google.com/",
-		Help: "Google wants a 16-letter app password here, not your usual one. Turn on 2-Step Verification first, then make one. Some work and school accounts don't allow them.", Link: "https://myaccount.google.com/apppasswords"},
+		Steps: []Step{{"Turn on 2-Step Verification, if it isn't on already.", "https://myaccount.google.com/signinoptions/two-step-verification", "Check it"}, {"Make an app password. Call it Thistle Mail, and copy the 16 letters Google shows.", "https://myaccount.google.com/apppasswords", "Make one"}},
+		Help:  "Google wants a 16-letter app password here, not your usual one. Turn on 2-Step Verification first, then make one. Some work and school accounts don't allow them.", Link: "https://myaccount.google.com/apppasswords"},
 	{ID: "outlook", Top: true, Name: "Outlook", Domains: []string{"outlook.com", "hotmail.com", "live.com", "msn.com", "hotmail.co.uk", "live.co.uk", "outlook.de", "hotmail.de", "hotmail.fr", "live.de"}, MX: []string{"outlook.com"}, IMAP: tlsAt("outlook.office365.com"), SMTP: out("smtp-mail.outlook.com", 587), Sign: "microsoft", Files: true, Web: "https://outlook.live.com/mail/",
 		Help: "Microsoft signs you in on its own page with a short code. In Outlook.com, turn on Settings, Mail, Forwarding and IMAP first.", Link: "https://outlook.live.com/mail/0/options/mail/accounts"},
 	{ID: "icloud", Top: true, Name: "iCloud Mail", Domains: []string{"icloud.com", "me.com", "mac.com"}, MX: []string{"icloud.com"}, IMAP: tlsAt("imap.mail.me.com"), SMTP: out("smtp.mail.me.com", 587), Sign: "app", Web: "https://www.icloud.com/mail",
-		Help: "Apple wants an app-specific password. Make one under Sign-In and Security.", Link: "https://account.apple.com/account/manage"},
+		Steps: []Step{{"Sign in to your Apple account, open App-Specific Passwords, and make one called Thistle Mail. Copy what Apple shows.", "https://account.apple.com/account/manage", "Make one"}},
+		Help:  "Apple wants an app-specific password. Make one under Sign-In and Security.", Link: "https://account.apple.com/account/manage"},
 	{ID: "yahoo", Top: true, Name: "Yahoo Mail", Domains: []string{"yahoo.com", "yahoo.co.uk", "yahoo.de", "yahoo.fr", "yahoo.it", "yahoo.es", "yahoo.ca", "ymail.com", "rocketmail.com"}, MX: []string{"yahoodns.net"}, IMAP: tlsAt("imap.mail.yahoo.com"), SMTP: out("smtp.mail.yahoo.com", 465), Sign: "app", Browser: "yahoo", Files: true, Web: "https://mail.yahoo.com/",
-		Help: "Yahoo wants an app password. Make one under Security.", Link: "https://login.yahoo.com/account/security"},
+		Steps: []Step{{"Under Security, choose app password and make one called Thistle Mail. Copy what Yahoo shows.", "https://login.yahoo.com/account/security", "Make one"}},
+		Help:  "Yahoo wants an app password. Make one under Security.", Link: "https://login.yahoo.com/account/security"},
 	{ID: "aol", Top: true, Name: "AOL Mail", Domains: []string{"aol.com", "aol.co.uk", "aim.com"}, IMAP: tlsAt("imap.aol.com"), SMTP: out("smtp.aol.com", 465), Sign: "app", Files: true, Web: "https://mail.aol.com/",
-		Help: "AOL wants an app password. Make one under Security.", Link: "https://login.aol.com/account/security"},
+		Steps: []Step{{"Under Security, choose app password and make one called Thistle Mail. Copy what AOL shows.", "https://login.aol.com/account/security", "Make one"}},
+		Help:  "AOL wants an app password. Make one under Security.", Link: "https://login.aol.com/account/security"},
 	{ID: "proton", Top: true, Name: "Proton Mail", Domains: []string{"proton.me", "protonmail.com", "pm.me"}, MX: []string{"protonmail.ch"}, IMAP: &imap.Server{Host: "127.0.0.1", Port: 1143, Security: "starttls"}, SMTP: &imap.Server{Host: "127.0.0.1", Port: 1025, Security: "starttls"}, Sign: "app", Files: true, Desk: true, Web: "https://mail.proton.me/",
 		Help: "Works through Proton Mail Bridge, Proton's own app for computers, which needs a paid Proton plan. Start Bridge, then copy the password it shows. On a free plan or a phone, use their site.", Link: "https://proton.me/mail/bridge"},
 	{ID: "tuta", Top: true, Name: "Tuta", Domains: []string{"tuta.com", "tutanota.com", "tutanota.de", "tutamail.com", "tuta.io", "keemail.me"}, MX: []string{"tutanota.de"}, Sign: "web", Web: "https://app.tuta.com/",
@@ -66,7 +78,8 @@ var Providers = []Provider{
 	{ID: "zoho-eu", Name: "Zoho Mail (Europe)", Domains: []string{"zohomail.eu", "zoho.eu"}, MX: []string{"zoho.eu"}, IMAP: tlsAt("imap.zoho.eu"), SMTP: out("smtp.zoho.eu", 465), Sign: "app", Files: true, Web: "https://mail.zoho.eu/",
 		Help: "Zoho leaves IMAP out of newer free plans. If yours has it, turn it on in Zoho's settings. With two-factor sign-in, use an app password.", Link: "https://accounts.zoho.eu/home#security/app_password"},
 	{ID: "fastmail", Top: true, Name: "Fastmail", Domains: []string{"fastmail.com", "fastmail.fm"}, MX: []string{"messagingengine.com"}, IMAP: tlsAt("imap.fastmail.com"), SMTP: out("smtp.fastmail.com", 465), Sign: "app", Web: "https://app.fastmail.com/",
-		Help: "Fastmail wants an app password. Make one under Privacy & Security.", Link: "https://app.fastmail.com/settings/security/apps"},
+		Steps: []Step{{"Under Privacy & Security, make an app password called Thistle Mail. Copy what Fastmail shows.", "https://app.fastmail.com/settings/security/apps", "Make one"}},
+		Help:  "Fastmail wants an app password. Make one under Privacy & Security.", Link: "https://app.fastmail.com/settings/security/apps"},
 	{ID: "gmx", Top: true, Name: "GMX", Domains: []string{"gmx.net", "gmx.de", "gmx.at", "gmx.ch"}, IMAP: tlsAt("imap.gmx.net"), SMTP: out("mail.gmx.net", 465), Sign: "password", Web: "https://www.gmx.net/",
 		Help: "Turn on POP3 and IMAP in GMX's settings first."},
 	{ID: "webde", Name: "WEB.DE", Domains: []string{"web.de"}, IMAP: tlsAt("imap.web.de"), SMTP: out("smtp.web.de", 587), Sign: "password", Web: "https://web.de/",

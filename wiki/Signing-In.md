@@ -9,7 +9,7 @@
 | **Zoho** | With your password, or an app password if you use two-factor sign-in |
 | **AOL, Fastmail and most others** | With an app password |
 
-An **app password** is a password made for one app. It leaves your real one alone, and you can take it back whenever you like. Thistle Mail links to the page that makes it.
+An **app password** is a password made for one app. It leaves your real one alone, and you can take it back whenever you like. Thistle Mail shows the steps with a button for each page. Copy the password there and press **Paste** here. For Gmail and iCloud it notices if you've put in your usual password by mistake, and doesn't send it.
 
 When you sign in on your provider's own page, Thistle Mail never sees your password. It gets a token, which you can take back in your account's settings with that provider.
 
