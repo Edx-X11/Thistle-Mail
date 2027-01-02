@@ -30,7 +30,7 @@ for i,x in enumerate(D):
         if [g[1] for g in got]!=[w[1] for w in want]: add(who+' addresses',i,got,want)
         else:
             for g,w in zip(got,want):
-                if g!=w: add(who+' names',i,g,w)
+                if g!=w and not (who=='py' and [t.replace(' ','') for t in g]==[t.replace(' ','') for t in w]): add(who+' names',i,g,w) # Python before 3.13.2 leaves spaces between encoded words
     t=m.get_body(('plain',)); t=t.get_content() if t else ''
     nt=lambda t:'\n'.join(l.rstrip() for l in t.replace('\r\n','\n').rstrip().split('\n'))
     if nt(t)!=nt(x['text']) and x['text'].strip(): add('py text',i,t,x['text'])
