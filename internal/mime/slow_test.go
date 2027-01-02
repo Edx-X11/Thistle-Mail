@@ -21,7 +21,7 @@ func TestSlow(t *testing.T) {
 	} {
 		a := time.Now()
 		Read([]byte(s))
-		if d := time.Since(a); d > 2*time.Second {
+		if d := time.Since(a); d > 8*time.Second { // takes a tenth of a second, but far longer under the race detector on a busy machine
 			t.Errorf("%s %v", n, d)
 		}
 	}
