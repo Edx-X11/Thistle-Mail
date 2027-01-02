@@ -22,7 +22,9 @@ for i in range(N):
     else:
         enc=raw; te='8bit'
     def hdr(s,enc2): 
-        try: return Header(s,Charset(enc2),maxlinelen=R.choice([40,76]),header_name='Subject').encode(linesep='\r\n')
+        try:
+            h=Header(s,Charset(enc2),maxlinelen=R.choice([40,76]),header_name='Subject').encode(linesep='\r\n')
+            return h.replace('=?gb2312?','=?eucgb2312_cn?').replace('=?big5?','=?big5_tw?') if R.random()<.3 else h # as older Python writes them
         except Exception: return Header(s,'utf-8').encode(linesep='\r\n')
     def cutup(s,e):
         b=s.encode(e); k=R.randint(1,12); return '\r\n '.join('=?%s?B?%s?='%(e,base64.b64encode(b[j:j+k]).decode()) for j in range(0,len(b),k))

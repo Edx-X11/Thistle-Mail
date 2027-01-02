@@ -41,7 +41,7 @@ const bytes = n => n < 1000 ? n + ' B' : n < 1e6 ? Math.round(n / 1e3) + ' kB' :
 const nameOf = a => a ? words(a.name) || a.email || 'Someone' : 'Someone';
 const b64 = u => { let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s); };
 const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-const SETS = { cp932: 'shift_jis', ms_kanji: 'shift_jis', cp936: 'gbk', 'euc-cn': 'gbk', cp949: 'euc-kr', cp950: 'big5', 'euc_jp': 'euc-jp' };
+const SETS = { eucgb2312_cn: 'gbk', big5_tw: 'big5', cp932: 'shift_jis', ms_kanji: 'shift_jis', cp936: 'gbk', 'euc-cn': 'gbk', cp949: 'euc-kr', cp950: 'big5', 'euc_jp': 'euc-jp' };
 const decode = (set, b) => { set = SETS[String(set).toLowerCase()] || set;
   if (/^iso-2022-jp/i.test(set)) { let o = '', k = 0; for (const c of b) o += String.fromCharCode(c); b = new Uint8Array(o.length); o = o.replace(/\x1b\([BJ](?=\x1b[$(])/g, ''); for (; k < o.length; k++) b[k] = o.charCodeAt(k); b = b.slice(0, k); } // a switch to English and straight back would show up as a stray sign
   try { return new TextDecoder(set).decode(b); } catch { try { return new TextDecoder('utf-8', { fatal: true }).decode(b); } catch { return new TextDecoder('windows-1252').decode(b); } }
